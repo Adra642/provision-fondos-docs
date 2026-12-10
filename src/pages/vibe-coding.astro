@@ -13,17 +13,6 @@ const decisions = [
   ['API sobre Bun, desplegada con Docker (0012)', 'La misma versión en local, en CI y en producción.'],
   ['Cada persona recupera su propia contraseña (0023)', 'El administrador no puede suplantar a nadie.'],
 ];
-const prompts = [
-  ['Corregir tras las pruebas manuales', 'take in account this bugs and changes and make a plan to fix them'],
-  [
-    'Discutir una solución antes de aplicarla',
-    'So lets remove reingreso because if activo is not selected and i made a reingreso the user duplicates again, i think that only manage activo and inactivo is a good option but suggests other solution if there is a better one also i want a screen to manage users passwords to change them when needed\n\n→ Yes better implement forgot my password to avoid admin to sign in as other users',
-  ],
-  [
-    'Revisar todo antes de entregar',
-    'Now finaly inside the refactor branch i want a complete refactor of the project, look for legacy or dead code, try to reuse components where possible and follow good programming practices, clean code and design patterns when needed, try to reduce code wherever is possible without altering the current functionality, after check the project keeps the same functions review the tests delete the ones that are duplicates or that are not verifying things or works incorrectly. Then look for the deployment files and look if its possible to optimize something of this. To make any important decission ask the necessary questions for aproval',
-  ],
-];
 const skills = [
   ['workflow-transition', 'Todo cambio de estado comprueba rol y estado, en una transacción, con historial y pruebas.'],
   ['api-module', 'Controlador fino, reglas en el servicio, Zod, guards y Swagger.'],
@@ -61,14 +50,6 @@ const skills = [
     {decisions.map(([text, why]) => <tr><td>{text}</td><td>{why}</td></tr>)}
   </table>
 
-  <h2>Cómo se pidieron las cosas</h2>
-  <p>Prompts literales. Todos están en <a href={`${repo}/docs/prompts/registro.md`}>registro.md</a>.</p>
-  {prompts.map(([title, prompt]) => (
-    <div>
-      <h3>{title}</h3>
-      <div class="my-2 rounded border-l-4 border-l-accent bg-subtle px-4 py-3 text-sm whitespace-pre-wrap">{prompt}</div>
-    </div>
-  ))}
   <details>
     <summary>La conversación inicial de planificación</summary>
     <p><a href="https://claude.ai/share/0a91de30-c1da-47b3-94ee-709be388b966">Ver la conversación completa ↗</a></p>
