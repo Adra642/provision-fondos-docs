@@ -10,7 +10,7 @@ const system = `flowchart LR
 ---
 
 <Base title="Arquitectura" lead="Una SPA sin framework, una API que decide todo y Supabase solo para identidad, datos y archivos.">
-  <Diagram chart={system} />
+  <Diagram chart={system} label="Arquitectura del sistema" />
 
   <h2>Stack y por qué</h2>
   <table>
@@ -31,6 +31,20 @@ const system = `flowchart LR
     <tr><td><code>e2e</code></td><td>Playwright</td></tr>
   </table>
 
+  <h2>Despliegue</h2>
+  <ul>
+    <li>La web en Vercel y la API en Render, desde <code>main</code>.</li>
+    <li>La CI revisa estilo, tipos, pruebas, build, E2E e imagen Docker; Render solo despliega si pasa.</li>
+    <li>Imagen en etapas, sin usuario <code>root</code>: de 1,15 GB a 578 MB (decisión 0024).</li>
+  </ul>
+
+  <h2>Reutilización</h2>
+  <table>
+    <tr><td><code>packages/shared</code></td><td>esquemas construidos a partir de piezas y enumerados comunes</td></tr>
+    <tr><td><code>apps/api/src/common/workflow</code></td><td>historial, observaciones y actores para solicitudes y liquidaciones</td></tr>
+    <tr><td><code>apps/web/src/components</code></td><td>formularios, acciones, avisos y fichas que comparten todas las vistas</td></tr>
+  </table>
+
   <h2>Patrones usados, solo donde resuelven algo</h2>
   <table>
     <tr><td>State (tablas de transiciones)</td><td>Ciclos de solicitud y liquidación</td></tr>
@@ -39,13 +53,15 @@ const system = `flowchart LR
     <tr><td>Observer</td><td>Store del frontend</td></tr>
   </table>
 
-  <details>
-    <summary>Reglas de negocio que conviene recordar</summary>
-    <ul>
-      <li>Importes en <code>Decimal(12,2)</code>, nunca coma flotante; viajan como texto en JSON.</li>
-      <li>No se reserva presupuesto: se comprueba al autorizar y se consume al cerrar la liquidación.</li>
-      <li>Con el límite de diferencia en 0, los documentos deben cuadrar exactamente.</li>
-      <li>Base de datos con nombres en español; código en inglés.</li>
-    </ul>
-  </details>
+  <h2>Recorrido de una petición</h2>
+  <p>Ejemplo: Control de Gestión pulsa «Autorizar».</p>
+  <table>
+    <tr><th>Capa</th><th>Qué hace</th></tr>
+    <tr><td>Web</td><td>Envía <code>POST /requests/:id/authorize</code> con el token y bloquea el botón.</td></tr>
+    <tr><td>Guards</td><td>Verifican el token y el rol antes de llegar al controlador.</td></tr>
+    <tr><td>Controlador</td><td>Solo traduce HTTP: no decide nada.</td></tr>
+    <tr><td>Servicio y dominio</td><td>Actor, estado y saldo, dentro de una transacción.</td></tr>
+    <tr><td>Repositorio</td><td>Único sitio que usa Prisma: bloquea la fila y escribe.</td></tr>
+    <tr><td>Respuesta</td><td>El detalle actualizado con las nuevas acciones permitidas.</td></tr>
+  </table>
 </Base>

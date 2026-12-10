@@ -1,0 +1,15 @@
+---
+/** A summary box; with `href` the whole box is a link. */
+interface Props {
+  href?: string;
+  value?: string | number;
+}
+
+const { href, value } = Astro.props;
+const Tag = href ? 'a' : 'div';
+---
+
+<Tag href={href} class:list={['block rounded-xl border bg-surface px-4 py-3 shadow-sm', href && 'transition hover:-translate-y-0.5 hover:border-accent']}>
+  {value !== undefined && <strong class="block text-3xl">{value}</strong>}
+  <slot />
+</Tag>

@@ -15,10 +15,10 @@ const highlight = {
 };
 ---
 
-<figure class="snippet">
-  <figcaption>
-    <span>{snippet.file}</span>
+<figure class="snippet my-4 overflow-hidden rounded-xl border shadow-sm">
+  <figcaption class="flex flex-wrap justify-between gap-2 bg-surface px-4 py-2 text-xs text-muted">
+    <span class="font-mono">{snippet.file}</span>
     <a href={snippet.url} target="_blank" rel="noopener">Ver en GitHub ↗</a>
   </figcaption>
-  <Code code={snippet.code} lang="ts" theme="github-dark" transformers={[highlight]} />
+  <Code code={snippet.code} lang="ts" theme="github-dark" class="overflow-x-auto py-3 text-[0.75rem] leading-normal" transformers={[highlight]} />
 </figure>

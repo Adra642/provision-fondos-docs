@@ -1,4 +1,6 @@
 ---
+import { ClientRouter } from 'astro:transitions';
+import Icon from '../components/Icon.astro';
 import '../styles/global.css';
 
 interface Props {
@@ -8,15 +10,19 @@ interface Props {
 
 const { title, lead } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const pages = [
-  ['', 'Inicio'],
-  ['arquitectura', 'Arquitectura'],
-  ['autenticacion', 'Autenticación'],
-  ['estados', 'Máquinas de estado'],
-  ['router', 'Router SPA'],
-  ['pruebas-unitarias', 'Unitarias'],
-  ['pruebas-e2e', 'E2E'],
-  ['vibe-coding', 'Vibe coding'],
+const href = (path: string) => `${base}/${path}${path ? '/' : ''}`;
+
+const groups = [
+  { label: 'General', pages: [['', 'Inicio'], ['arquitectura', 'Arquitectura']] },
+  { label: 'Procesos', pages: [['solicitudes', 'Solicitudes'], ['liquidaciones', 'Liquidaciones']] },
+  {
+    label: 'Código a revisar',
+    pages: [['autenticacion', 'Autenticación'], ['estados', 'Máquinas de estado'], ['router', 'Router SPA']],
+  },
+  {
+    label: 'Pruebas y proceso',
+    pages: [['pruebas-unitarias', 'Unitarias'], ['pruebas-e2e', 'E2E'], ['vibe-coding', 'Vibe coding']],
+  },
 ];
 const current = Astro.url.pathname.replace(base, '').replaceAll('/', '');
 ---
@@ -27,21 +33,97 @@ const current = Astro.url.pathname.replace(base, '').replaceAll('/', '');
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} · Provisión de fondos</title>
+    <script is:inline>
+      // Runs before the first paint and after every page swap, which resets <html>.
+      const applyTheme = (root) => {
+        const stored = localStorage.getItem('theme');
+        const dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        root.classList.toggle('dark', dark);
+      };
+      applyTheme(document.documentElement);
+      if (!window.themeBound) {
+        window.themeBound = true;
+        document.addEventListener('astro:before-swap', (event) =>
+          applyTheme(event.newDocument.documentElement),
+        );
+      }
+    </script>
+    <ClientRouter />
   </head>
   <body>
-    <nav aria-label="Principal">
-      {
-        pages.map(([path, label]) => (
-          <a href={`${base}/${path}${path ? '/' : ''}`} aria-current={current === path ? 'page' : undefined}>
-            {label}
-          </a>
-        ))
-      }
-    </nav>
-    <main>
-      <h1>{title}</h1>
-      {lead && <p class="lead">{lead}</p>}
-      <slot />
-    </main>
+    <header
+      class="sticky top-0 z-20 flex h-16 items-center justify-between border-b bg-surface px-4 md:px-6"
+      transition:persist="topbar"
+    >
+      <div class="flex items-center gap-3">
+        <button type="button" class="rounded-lg p-2 hover:bg-subtle md:hidden" data-menu aria-label="Menú" aria-expanded="false">
+          <Icon name="menu" />
+        </button>
+        <a href={href('')} class="flex items-center gap-2 font-semibold">
+          <span class="rounded-xl bg-accent p-1.5 text-on-accent"><Icon name="wallet" /></span>
+          Provisión de fondos
+        </a>
+      </div>
+      <button type="button" class="flex items-center gap-2 text-sm font-medium hover:underline" data-theme-toggle>
+        <span class="dark:hidden"><Icon name="moon" /></span>
+        <span class="hidden dark:inline"><Icon name="sun" /></span>
+        <span class="max-sm:sr-only">Cambiar tema</span>
+      </button>
+    </header>
+
+    <div class="md:flex">
+      <aside
+        id="sidebar"
+        class="fixed top-16 bottom-0 left-0 z-10 hidden w-52 shrink-0 overflow-y-auto bg-nav px-2 py-3 text-nav-fg md:sticky md:block md:h-[calc(100vh-4rem)]"
+      >
+        <nav aria-label="Principal" class="space-y-3">
+          {groups.map((group) => (
+            <div>
+              <p class="px-3 text-[0.65rem] font-semibold tracking-wide uppercase opacity-60">{group.label}</p>
+              <ul>
+                {group.pages.map(([path, label]) => (
+                  <li>
+                    <a
+                      href={href(path)}
+                      aria-current={current === path ? 'page' : undefined}
+                      class="block rounded-md px-3 py-1 text-[0.8rem] font-medium transition hover:bg-white/10 hover:text-white aria-[current=page]:bg-accent aria-[current=page]:text-on-accent"
+                    >
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </aside>
+
+      <main class="content mx-auto w-full min-w-0 max-w-5xl px-4 pt-8 pb-24 md:px-10" transition:animate="slide">
+        <h1 class="text-3xl leading-tight font-bold">{title}</h1>
+        {lead && <p class="text-xl text-muted">{lead}</p>}
+        <slot />
+      </main>
+    </div>
+
+    <script>
+      // Module scripts run once: delegation keeps working after every page swap.
+      document.addEventListener('click', (event) => {
+        const target = event.target as Element;
+        if (target.closest('[data-theme-toggle]')) {
+          const dark = document.documentElement.classList.toggle('dark');
+          localStorage.setItem('theme', dark ? 'dark' : 'light');
+          document.dispatchEvent(new CustomEvent('themechange'));
+        }
+        const menu = target.closest('[data-menu]');
+        if (menu) {
+          const hidden = document.getElementById('sidebar')?.classList.toggle('hidden');
+          menu.setAttribute('aria-expanded', String(!hidden));
+        }
+      });
+      // The persisted bar keeps its state while the new page starts with the menu closed.
+      document.addEventListener('astro:after-swap', () =>
+        document.querySelector('[data-menu]')?.setAttribute('aria-expanded', 'false'),
+      );
+    </script>
   </body>
 </html>

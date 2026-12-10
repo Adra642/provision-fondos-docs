@@ -6,11 +6,14 @@
     "dev": "bun --bun astro dev",
     "build": "bun --bun astro build",
     "preview": "bun --bun astro preview",
-    "extract": "bun scripts/extract.ts"
+    "extract": "bun scripts/extract.ts",
+    "count-tests": "bun scripts/count-tests.ts"
   },
   "dependencies": {
-    "astro": "^7.4.14",
-    "mermaid": "^12.4.1"
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.0",
+    "mermaid": "^12.4.1",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5"

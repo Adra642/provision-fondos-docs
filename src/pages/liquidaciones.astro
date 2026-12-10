@@ -1,0 +1,97 @@
+---
+import Diagram from '../components/Diagram.astro';
+import Snippet from '../components/Snippet.astro';
+import Step from '../components/Step.astro';
+import Base from '../layouts/Base.astro';
+
+const flow = `flowchart TD
+  E["0 · En edición"] -->|"Solicitante envía"| P["5 · Pendiente de aprobación"]
+  P -->|"Responsable observa"| OA["3 · Observada (área)"]
+  OA -->|"Solicitante envía"| P
+  OA -->|"Solicitante edita"| E
+  P -->|"Responsable aprueba"| A["1 · Aprobada"]
+  A -->|"Responsable revierte"| E
+  A -->|"Responsable envía"| C["6 · Enviada a Control"]
+  C -->|"Control observa"| OC["3 · Observada (Control)"]
+  OC -->|"Responsable reenvía"| C
+  OC -->|"Responsable devuelve"| E
+  C -->|"Control autoriza"| H(["2 · Autorizada"])
+  P -->|"Responsable rechaza"| R(["4 · Rechazada"])
+  C -->|"Control rechaza"| R
+  R -.->|"misma transacción"| N["Nueva liquidación en edición"]`;
+
+const closing = `flowchart TD
+  D["gastos + devoluciones − importe solicitado"] --> Q{"Diferencia"}
+  Q -->|"0"| B["Cuadra"]
+  Q -->|"negativa, dentro del límite"| N["Descuento por nómina"]
+  Q -->|"positiva, dentro del límite"| M["Reembolso"]
+  Q -->|"fuera del límite"| X(["422: no se puede"])
+  B --> S{"¿Saldo en cada partida?"}
+  N --> S
+  M --> S
+  S -->|"no"| Y(["422: no se guarda nada"])
+  S -->|"sí"| W["Consumir presupuesto, crear asientos y ajuste"]`;
+---
+
+<Base title="Proceso de liquidación" lead="Justificar el anticipo con documentos hasta que Control de Gestión lo cierra contra el presupuesto.">
+  <h2>Un ejemplo</h2>
+  <p>Con el anticipo de <b>300 €</b> se presentan una factura de taxi de <b>250 €</b> y el ingreso en Tesorería de los <b>50 €</b> sobrantes. 250 + 50 − 300 = 0: la liquidación cuadra. Al autorizarla quedan estos asientos:</p>
+  <table>
+    <tr><th>Cuenta</th><th>Debe</th><th>Haber</th></tr>
+    <tr><td>4070 · Anticipo</td><td></td><td>300,00</td></tr>
+    <tr><td>6240 · Transporte</td><td>250,00</td><td></td></tr>
+    <tr><td>5700 · Tesorería</td><td>50,00</td><td></td></tr>
+  </table>
+  <p>Del presupuesto solo se consumen los 250 € gastados: una devolución no consume.</p>
+
+  <h2>El ciclo completo</h2>
+  <Diagram chart={flow} label="Estados de una liquidación y quién la mueve" />
+  <p>«Observada» significa dos cosas según quién observe, por eso el origen forma parte del estado de partida.</p>
+
+  <Step n={1} title="Añadir documentos y justificantes" actor="Solicitante">
+    <p>Solo en edición u observada por el área. El IVA no puede superar el total; una devolución no lleva tipo de gasto.</p>
+    <Snippet id="canEditLines" />
+    <Snippet id="lineBuild" />
+    <p>El justificante es PDF, JPG o PNG; el tipo se detecta por el contenido, no por el nombre, y se guarda en un bucket privado.</p>
+    <Snippet id="receipt" />
+  </Step>
+
+  <Step n={2} title="Enviar a aprobación" actor="Solicitante">
+    <p>Al menos un documento y una diferencia dentro del límite (0 € por defecto: deben cuadrar exactamente).</p>
+    <Snippet id="submittable" />
+  </Step>
+
+  <Step n={3} title="Revisión del área y envío" actor="Responsable">
+    <p>Aprueba, observa, rechaza, revierte o envía. Un rechazo abre otra liquidación en la misma transacción.</p>
+    <Snippet id="resolve" />
+    <Snippet id="setPerform" />
+    <details>
+      <summary>La tabla completa de transiciones</summary>
+      <Snippet id="settlementTable" />
+    </details>
+  </Step>
+
+  <Step n={4} title="Rechazar un documento suelto" actor="Control de Gestión">
+    <p>Solo con la liquidación enviada. Es irreversible y el documento sale de todos los cálculos.</p>
+    <Snippet id="rejectLine" />
+  </Step>
+
+  <Step n={5} title="Autorizar y cerrar" actor="Control de Gestión">
+    <p>Una sola transacción: límite, imputación a partidas, saldo con las filas bloqueadas, consumo, asientos y reembolso o descuento. Si algo falla, no queda nada a medias.</p>
+    <Diagram chart={closing} label="Reglas de cierre de la liquidación" />
+    <Snippet id="setAuthorize" />
+    <Snippet id="close" />
+    <h3>Reembolso o descuento (patrón Strategy)</h3>
+    <Snippet id="strategy" />
+    <h3>Asientos contables</h3>
+    <table>
+      <tr><th>Asiento</th><th>Debe</th><th>Haber</th></tr>
+      <tr><td>Anticipo: importe de la solicitud</td><td></td><td>✓</td></tr>
+      <tr><td>Cuenta del tipo de gasto, por cada gasto</td><td>✓</td><td></td></tr>
+      <tr><td>Tesorería, por cada devolución</td><td>✓</td><td></td></tr>
+      <tr><td>Personal: descuento</td><td>✓</td><td></td></tr>
+      <tr><td>Personal: reembolso</td><td></td><td>✓</td></tr>
+    </table>
+    <Snippet id="entries" />
+  </Step>
+</Base>

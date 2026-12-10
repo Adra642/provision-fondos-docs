@@ -1,4 +1,6 @@
 ---
+import Card from '../components/Card.astro';
+import Cards from '../components/Cards.astro';
 import Base from '../layouts/Base.astro';
 import Diagram from '../components/Diagram.astro';
 import Snippet from '../components/Snippet.astro';
@@ -12,23 +14,27 @@ const setup = `flowchart LR
 
 const scenarios = [
   ['Registro y acceso', 2, 'Confirmar correo, esperar el alta y entrar; contraseña errónea y cierre de sesión.'],
+  ['Recuperar contraseña', 1, 'Enlace por correo, contraseña nueva y la anterior deja de valer.'],
   ['Ciclo completo', 1, 'De la solicitud a la liquidación autorizada, con justificante y asientos.'],
   ['Observaciones', 3, 'Corregir una solicitud; observar el área; observar Control y reenviar o devolver.'],
   ['Rechazos', 2, 'Solicitud rechazada; liquidación rechazada que abre otra.'],
   ['Anulación', 1, 'Anular y comprobar que ya no admite acciones.'],
   ['Ajustes', 3, 'Límite 0 bloquea el envío; descuento por nómina; reembolso.'],
-  ['Acceso denegado', 3, 'Pantallas de otro rol, registro ajeno y llamadas directas a la API.'],
-  ['Navegación', 4, 'Redirección al acceso, sin recargas, ruta desconocida y validación.'],
+  ['Acceso denegado', 3, 'Pantallas de otro rol, registro ajeno y llamada sin sesión.'],
+  ['Navegación', 3, 'Redirección al acceso, sin recargas y ruta desconocida.'],
 ] as const;
 ---
 
 <Base title="Pruebas E2E" lead="19 pruebas con Playwright que usan la aplicación como una persona, con una ventana por perfil.">
-  <div class="cards">
-    <div class="card"><strong>19</strong>pruebas</div>
-    <div class="card"><strong>~1 min</strong>en local</div>
-    <div class="card"><strong>0</strong>secretos necesarios</div>
-  </div>
+  <Cards>
+    <Card value={19}>pruebas</Card>
+    <Card value="~1 min">en local</Card>
+    <Card value={0}>secretos necesarios</Card>
+  </Cards>
   <p><code>bun run test:e2e</code> (la primera vez: <code>bunx playwright install chromium</code> desde <code>e2e/</code>).</p>
+
+  <h2>Qué aportan</h2>
+  <p>Las pruebas unitarias comprueban piezas; estas comprueban que <b>web, API, autenticación y base de datos funcionan juntas</b>, con clics reales y varios perfiles a la vez.</p>
 
   <h2>Escenarios</h2>
   <table>
@@ -41,17 +47,12 @@ const scenarios = [
   <Snippet id="e2eFlow" />
   <Snippet id="e2eActor" />
 
-  <h2>La API rechaza lo que la pantalla oculta</h2>
+  <h2>Lo ajeno no se ve</h2>
   <Snippet id="e2eDenied" />
+  <p>Que la API rechace lo que la pantalla oculta se prueba en integración, más rápido y caso a caso:</p>
+  <Snippet id="testDenied" />
 
   <h2>Contra qué se ejecutan</h2>
-  <Diagram chart={setup} />
+  <Diagram chart={setup} label="Servicios que levanta la suite E2E" />
   <p>Un servidor propio imita lo que la aplicación usa de Supabase (Auth y Storage). La base de datos se recrea con las migraciones y la semilla reales, y nunca se toca producción.</p>
-  <details>
-    <summary>Limitación que hay que decir</summary>
-    <p>No se prueba Supabase real: correo de confirmación, OAuth y permisos del bucket se comprueban a mano.</p>
-  </details>
-
-  <h2>El fallo que encontraron</h2>
-  <p>Tras «Devolver al solicitante», la acción funcionaba pero la pantalla mostraba «No encontrado o no tienes acceso»: la liquidación volvía a edición y el responsable ya no podía leerla. Las pruebas unitarias no lo veían. Ahora la aplicación vuelve al listado.</p>
 </Base>

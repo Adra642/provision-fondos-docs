@@ -1,0 +1,69 @@
+---
+import Diagram from '../components/Diagram.astro';
+import Snippet from '../components/Snippet.astro';
+import Step from '../components/Step.astro';
+import Base from '../layouts/Base.astro';
+
+const flow = `flowchart TD
+  N(["Nueva"]) -->|"Usuario General crea"| E["0 · En edición"]
+  E -->|"Responsable observa"| O["3 · Observada"]
+  O -->|"Responsable observa otra vez"| O
+  O -->|"Solicitante edita"| E
+  E -->|"Responsable aprueba"| A["1 · Aprobada"]
+  O -->|"Responsable aprueba"| A
+  E -->|"Responsable rechaza"| R(["4 · Rechazada"])
+  O -->|"Responsable rechaza"| R
+  E -->|"Solicitante anula"| X(["6 · Anulada"])
+  O -->|"Solicitante anula"| X
+  A --> S{"Control autoriza:<br/>¿hay saldo?"}
+  S -->|"no: 422"| A
+  S -->|"sí"| U["5 · Autorizada"]
+  U -->|"Tesorería entrega"| D(["2 · Entregada"])
+  D -.->|"misma transacción"| L["Liquidación en edición"]`;
+---
+
+<Base title="Proceso de solicitud" lead="De la petición del anticipo a la entrega del dinero, paso a paso y con el código que lo hace.">
+  <h2>Un ejemplo</h2>
+  <p>Una persona de COMERCIAL pide <b>300 €</b> para visitar a un cliente. Su responsable lo aprueba, Control de Gestión comprueba que el departamento tiene saldo y Tesorería entrega el dinero. En ese momento empieza a correr el plazo para gastarlo y justificarlo.</p>
+
+  <h2>El ciclo completo</h2>
+  <p>Cada caja es un estado (con su código en la base de datos) y cada flecha, una acción de una persona concreta.</p>
+  <Diagram chart={flow} label="Estados de una solicitud de provisión de fondos y quién la mueve" />
+
+  <Step n={1} title="Crear" actor="Usuario General">
+    <p>Importe entero positivo, una partida del presupuesto de su departamento y unos días de gasto dentro del máximo. Sin responsable en el departamento no se puede crear. La solicitud y su primer historial se escriben en la misma transacción.</p>
+    <Snippet id="reqCreate" />
+    <Snippet id="reqCreateTx" />
+  </Step>
+
+  <Step n={2} title="El esqueleto de todo cambio de estado" actor="API">
+    <p>Cada acción pasa por la misma tabla y el mismo recorrido: bloquear la fila, comprobar ámbito (404), actor (403) y estado (409), aplicar y guardar el historial.</p>
+    <Snippet id="requestTable" />
+    <Snippet id="run" />
+    <details>
+      <summary>¿Quién es «el actor»?</summary>
+      <Snippet id="actors" />
+    </details>
+  </Step>
+
+  <Step n={3} title="Aprobar, observar, rechazar o anular" actor="Responsable / Solicitante">
+    <p>La observación es obligatoria. Al editar una solicitud observada vuelve a «En edición» y el solicitante puede responder. Rechazada y Anulada son finales.</p>
+    <Snippet id="reqPerform" />
+  </Step>
+
+  <Step n={4} title="Autorizar: comprobar el saldo" actor="Control de Gestión">
+    <p>No se reserva presupuesto. Se suma <code>asignado + ampliación − utilizado</code> de todas las partidas activas del departamento en el año; un saldo igual al importe autoriza.</p>
+    <Snippet id="budget" />
+    <Snippet id="reqAuthorize" />
+  </Step>
+
+  <Step n={5} title="Entregar y abrir la liquidación" actor="Tesorería">
+    <p>Se calculan las fechas límite y, en la misma transacción, nace la liquidación en edición.</p>
+    <Snippet id="deliver" />
+    <Snippet id="openSettlement" />
+  </Step>
+
+  <h2>En la pantalla</h2>
+  <p>La API envía las acciones permitidas y la web solo pinta esos botones. Mientras una acción está en curso se bloquean, para que un doble clic no la repita.</p>
+  <Snippet id="runAction" />
+</Base>
