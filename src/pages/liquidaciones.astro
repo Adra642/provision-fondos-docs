@@ -34,6 +34,17 @@ const closing = `flowchart TD
 ---
 
 <Base title="Proceso de liquidación" lead="Justificar el anticipo con documentos hasta que Control de Gestión lo cierra contra el presupuesto.">
+  <h2>Un ejemplo</h2>
+  <p>Con el anticipo de <b>300 €</b> se presentan una factura de taxi de <b>250 €</b> y el ingreso en Tesorería de los <b>50 €</b> sobrantes. 250 + 50 − 300 = 0: la liquidación cuadra. Al autorizarla quedan estos asientos:</p>
+  <table>
+    <tr><th>Cuenta</th><th>Debe</th><th>Haber</th></tr>
+    <tr><td>4070 · Anticipo</td><td></td><td>300,00</td></tr>
+    <tr><td>6240 · Transporte</td><td>250,00</td><td></td></tr>
+    <tr><td>5700 · Tesorería</td><td>50,00</td><td></td></tr>
+  </table>
+  <p>Del presupuesto solo se consumen los 250 € gastados: una devolución no consume.</p>
+
+  <h2>El ciclo completo</h2>
   <Diagram chart={flow} label="Estados de una liquidación y quién la mueve" />
   <p>«Observada» significa dos cosas según quién observe, por eso el origen forma parte del estado de partida.</p>
 

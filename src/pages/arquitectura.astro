@@ -53,13 +53,15 @@ const system = `flowchart LR
     <tr><td>Observer</td><td>Store del frontend</td></tr>
   </table>
 
-  <details>
-    <summary>Reglas de negocio que conviene recordar</summary>
-    <ul>
-      <li>Importes en <code>Decimal(12,2)</code>, nunca coma flotante; viajan como texto en JSON.</li>
-      <li>No se reserva presupuesto: se comprueba al autorizar y se consume al cerrar la liquidación.</li>
-      <li>Con el límite de diferencia en 0, los documentos deben cuadrar exactamente.</li>
-      <li>Base de datos con nombres en español; código en inglés.</li>
-    </ul>
-  </details>
+  <h2>Recorrido de una petición</h2>
+  <p>Ejemplo: Control de Gestión pulsa «Autorizar».</p>
+  <table>
+    <tr><th>Capa</th><th>Qué hace</th></tr>
+    <tr><td>Web</td><td>Envía <code>POST /requests/:id/authorize</code> con el token y bloquea el botón.</td></tr>
+    <tr><td>Guards</td><td>Verifican el token y el rol antes de llegar al controlador.</td></tr>
+    <tr><td>Controlador</td><td>Solo traduce HTTP: no decide nada.</td></tr>
+    <tr><td>Servicio y dominio</td><td>Actor, estado y saldo, dentro de una transacción.</td></tr>
+    <tr><td>Repositorio</td><td>Único sitio que usa Prisma: bloquea la fila y escribe.</td></tr>
+    <tr><td>Respuesta</td><td>El detalle actualizado con las nuevas acciones permitidas.</td></tr>
+  </table>
 </Base>

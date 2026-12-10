@@ -57,9 +57,23 @@ const flow = `sequenceDiagram
     <p>Por eso la confirmación de correo es obligatoria: sin ella alguien podría registrarse con el correo de otra persona.</p>
   </details>
 
-  <h2>Preguntas probables</h2>
-  <details><summary>¿Por qué 404 y no 403 para lo ajeno?</summary><p>Así no se revela qué identificadores existen.</p></details>
-  <details><summary>¿Los guards de la web no bastan?</summary><p>No. Solo mejoran la navegación; la API repite todas las comprobaciones.</p></details>
-  <details><summary>¿Qué protege la base de datos?</summary><p>RLS activado en todas las tablas y sin políticas: la clave pública de Supabase no puede leer nada.</p></details>
-  <details><summary>¿Cuánto tarda en aplicarse un cambio de rol?</summary><p>En la siguiente petición, porque los roles se leen de la base de datos cada vez, no del token.</p></details>
+  <h2>Qué ve cada perfil</h2>
+  <table>
+    <tr><th>Perfil</th><th>Solicitudes</th><th>Liquidaciones</th></tr>
+    <tr><td>Usuario General</td><td>Las suyas</td><td>Las suyas</td></tr>
+    <tr><td>Responsable</td><td>Las de su departamento</td><td>Las de su departamento ya enviadas</td></tr>
+    <tr><td>Control de Gestión</td><td>Aprobadas, autorizadas y entregadas</td><td>Las que llegaron a Control</td></tr>
+    <tr><td>Tesorería</td><td>Autorizadas y entregadas</td><td>Ninguna por ese rol</td></tr>
+    <tr><td>Administrador</td><td>Todas</td><td>Todas</td></tr>
+  </table>
+
+  <h2>Decisiones de seguridad</h2>
+  <ul>
+    <li><b>Lo ajeno responde 404, no 403:</b> así no se revela qué identificadores existen.</li>
+    <li><b>La web no protege nada:</b> sus guards y botones solo guían; la API repite todas las comprobaciones.</li>
+    <li><b>Los cambios de rol son inmediatos:</b> los roles se leen de la base de datos en cada petición, no del token.</li>
+    <li><b>La base de datos está cerrada:</b> RLS activado en todas las tablas y sin políticas, así que la clave pública no lee nada.</li>
+    <li><b>Los justificantes son privados:</b> se descargan con un enlace firmado de corta duración.</li>
+    <li><b>Nadie conoce la contraseña de otro:</b> cada persona la recupera con un enlace por correo, y la respuesta no revela si la cuenta existe.</li>
+  </ul>
 </Base>

@@ -23,6 +23,11 @@ const flow = `flowchart TD
 ---
 
 <Base title="Proceso de solicitud" lead="De la petición del anticipo a la entrega del dinero, paso a paso y con el código que lo hace.">
+  <h2>Un ejemplo</h2>
+  <p>Una persona de COMERCIAL pide <b>300 €</b> para visitar a un cliente. Su responsable lo aprueba, Control de Gestión comprueba que el departamento tiene saldo y Tesorería entrega el dinero. En ese momento empieza a correr el plazo para gastarlo y justificarlo.</p>
+
+  <h2>El ciclo completo</h2>
+  <p>Cada caja es un estado (con su código en la base de datos) y cada flecha, una acción de una persona concreta.</p>
   <Diagram chart={flow} label="Estados de una solicitud de provisión de fondos y quién la mueve" />
 
   <Step n={1} title="Crear" actor="Usuario General">

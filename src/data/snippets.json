@@ -307,6 +307,15 @@
     ],
     "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/web/src/app.ts#L176-L182"
   },
+  "store": {
+    "file": "apps/web/src/store/store.ts",
+    "code": "export function createStore<T>(initial: T): Store<T> {\n  let state = initial;\n  const listeners = new Set<(state: T) => void>();\n  const store: Store<T> = {\n    get: () => state,\n    set(next) {\n      state = next;\n      for (const listener of [...listeners]) listener(state);\n    },\n    update(change) {\n      store.set(change(state));\n    },\n    subscribe(listener) {\n      listeners.add(listener);\n      return () => listeners.delete(listener);\n    },\n  };\n  return store;\n}",
+    "marked": [
+      8,
+      14
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/web/src/store/store.ts#L11-L29"
+  },
   "testTable": {
     "file": "apps/api/src/modules/requests/request-transitions.spec.ts",
     "code": "describe('request transition table', () => {\n  const valid: [RequestAction, number[], RequestStatus][] = [\n    [RequestAction.Edit, [0, 3], RequestStatus.Editing],\n    [RequestAction.Approve, [0, 3], RequestStatus.Approved],\n    [RequestAction.Observe, [0, 3], RequestStatus.Observed],\n    [RequestAction.Reject, [0, 3], RequestStatus.Rejected],\n    [RequestAction.Cancel, [0, 3], RequestStatus.Cancelled],\n    [RequestAction.Authorize, [1], RequestStatus.Authorized],\n    [RequestAction.Deliver, [5], RequestStatus.Delivered],\n  ];\n\n  it.each(valid)('%s is allowed only from %j and leads to %i', (action, sources, target) => {\n    const transition = transitionFor(action);\n    if (!transition) throw new Error(`missing transition ${action}`);\n    expect(transition.to).toBe(target);\n    for (const status of ALL_STATUSES) {\n      expect(canMoveFrom(transition, status)).toBe(sources.includes(status));\n    }\n  });\n\n  it('never leaves a final status', () => {\n    for (const entry of REQUEST_TRANSITIONS) {\n      for (const status of FINAL) expect(canMoveFrom(entry, status)).toBe(false);\n    }\n  });\n\n  it('has exactly one entry per action', () => {\n    const actions = REQUEST_TRANSITIONS.map((entry) => entry.action);\n    expect(new Set(actions).size).toBe(actions.length);\n  });\n});",

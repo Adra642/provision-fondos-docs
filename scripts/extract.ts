@@ -60,6 +60,7 @@ const definitions: Record<string, Definition> = {
   webGuards: { file: `${web}/router/guards.ts`, from: 'export function createGuards', to: '}', mark: ['return \'/login\'', '\'/sin-acceso\''] },
   routes: { file: `${web}/app.ts`, from: 'path: \'/solicitudes\',', to: '    },', mark: ['guards:'] },
   refresh: { file: `${web}/app.ts`, from: 'let previous = session.store.get().status;', to: '  });', mark: ['router.refresh()'] },
+  store: { file: `${web}/store/store.ts`, from: 'export function createStore', to: '}', mark: ['listeners.add', 'listener(state)'] },
   // Tests
   testTable: { file: `${api}/modules/requests/request-transitions.spec.ts`, from: 'describe(\'request transition table\'', to: '});' },
   testRoles: { file: `${api}/auth/roles.service.spec.ts`, from: 'it(\'does not make an admin a General user', to: '  });' },

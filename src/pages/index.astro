@@ -19,6 +19,19 @@ const review = [
     <a href="https://github.com/Adra642/provision-fondos">Código</a>
   </p>
 
+  <h2>El problema que resuelve</h2>
+  <p>Una persona necesita dinero antes de gastarlo (un viaje, una compra). La empresa tiene que saber <b>quién lo aprobó</b>, <b>si había presupuesto</b>, <b>en qué se gastó</b> y <b>cómo se contabiliza</b>. La aplicación cubre ese recorrido en dos procesos: la <a href={`${base}/solicitudes/`}>solicitud</a> del anticipo y su <a href={`${base}/liquidaciones/`}>liquidación</a>.</p>
+
+  <h2>Quién participa</h2>
+  <table>
+    <tr><th>Perfil</th><th>Cómo se obtiene</th><th>Qué hace</th></tr>
+    <tr><td>Usuario General</td><td>Persona con departamento que no lo dirige</td><td>Pide anticipos y los justifica</td></tr>
+    <tr><td>Responsable de Área</td><td>Dirige un departamento</td><td>Aprueba, observa o rechaza lo de su equipo</td></tr>
+    <tr><td>Control de Gestión</td><td>Dirige ese departamento</td><td>Autoriza y cierra contra presupuesto</td></tr>
+    <tr><td>Tesorería</td><td>Dirige ese departamento</td><td>Entrega el dinero</td></tr>
+    <tr><td>Administrador</td><td>Marca en la persona</td><td>Usuarios, departamentos, presupuestos y catálogos</td></tr>
+  </table>
+
   <h2>Procesos y código a revisar</h2>
   <Cards>
     {review.map(([path, name, text]) => (

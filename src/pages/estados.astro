@@ -7,7 +7,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 <Base title="Máquinas de estado" lead="Cada cambio de estado es una fila de una tabla: acción, desde dónde, hacia dónde y quién.">
   <h2>El problema</h2>
-  <p>Con condicionales repartidos, es fácil que la pantalla ofrezca algo que la API prohíbe, o al revés. Con una tabla hay una sola respuesta.</p>
+  <p>Hay dos documentos con siete estados cada uno y cuatro actores. Con condicionales repartidos, es fácil que la pantalla ofrezca algo que la API prohíbe, o al revés. Con una tabla hay una sola respuesta.</p>
+  <p>Cada fila se lee así: <b>acción</b> (aprobar), <b>desde</b> qué estados (En edición u Observada), <b>hacia</b> cuál (Aprobada) y <b>quién</b> (el responsable del área).</p>
 
   <h2>Solicitud</h2>
   <p>El diagrama completo, paso a paso, está en <a href={`${base}/solicitudes/`}>Proceso de solicitud</a>.</p>
@@ -29,9 +30,24 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <tr><td><code>canMoveFrom</code> e <code>isActor</code></td><td>Se vuelven a comprobar al ejecutar la acción.</td></tr>
   </table>
 
-  <h2>Preguntas probables</h2>
-  <details><summary>¿Y si dos personas actúan a la vez?</summary><p>La segunda espera el bloqueo <code>FOR UPDATE</code>, relee el estado y recibe 409.</p></details>
-  <details><summary>¿Por qué no una librería de máquinas de estado?</summary><p>Una tabla de datos y dos funciones son suficientes, y se prueban recorriéndola.</p></details>
-  <details><summary>¿Qué pasa al rechazar una liquidación?</summary><p>En la misma transacción se crea otra en edición para el solicitante (decisión 0004).</p></details>
-  <details><summary>¿Dónde están las condiciones que no son de estado?</summary><p>En el servicio: observación obligatoria, saldo, límite de diferencia y documentos mínimos. Responden 422.</p></details>
+  <h2>El orden de las comprobaciones</h2>
+  <p>Siempre el mismo, dentro de una transacción. La respuesta dice por qué no se pudo:</p>
+  <table>
+    <tr><th>Paso</th><th>Comprueba</th><th>Ejemplo</th><th>Error</th></tr>
+    <tr><td>1. Ámbito</td><td>¿Puedes ver el registro?</td><td>La solicitud de otro departamento</td><td>404</td></tr>
+    <tr><td>2. Actor</td><td>¿Te toca a ti?</td><td>El solicitante intenta aprobarse</td><td>403</td></tr>
+    <tr><td>3. Estado</td><td>¿Se puede desde aquí?</td><td>Aprobar algo ya aprobado</td><td>409</td></tr>
+    <tr><td>4. Regla de negocio</td><td>¿Se cumplen las condiciones?</td><td>Sin saldo, sin observación o descuadre</td><td>422</td></tr>
+  </table>
+
+  <h2>Dos personas a la vez</h2>
+  <p>La fila se bloquea con <code>FOR UPDATE</code> antes de decidir. La segunda petición espera, vuelve a leer el estado ya cambiado y recibe 409. En el cierre se bloquean también las partidas, siempre en el mismo orden, para que dos autorizaciones no gasten el mismo saldo ni se bloqueen entre sí.</p>
+
+  <h2>Qué se gana</h2>
+  <ul>
+    <li>Las reglas se leen de un vistazo y coinciden con el documento de dominio.</li>
+    <li>Las pruebas recorren la tabla entera: cada acción, desde cada estado.</li>
+    <li>No hace falta una librería: una lista de datos y dos funciones.</li>
+    <li>Cada cambio deja una línea en el historial, que la pantalla muestra como línea de tiempo.</li>
+  </ul>
 </Base>

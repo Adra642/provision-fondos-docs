@@ -24,6 +24,13 @@ const total = sum(() => true);
   </Cards>
   <p><code>podman compose up -d</code> y después <code>bun run test</code>.</p>
 
+  <h2>Dos niveles</h2>
+  <table>
+    <tr><th>Nivel</th><th>Qué prueba</th><th>Por qué</th></tr>
+    <tr><td>Unitarias</td><td>Tablas de estado, reglas de dinero, roles, router y vistas</td><td>Rápidas y señalan el fallo exacto</td></tr>
+    <tr><td>Integración</td><td>La API completa contra PostgreSQL real</td><td>Permisos, transacciones y restricciones de la base de datos</td></tr>
+  </table>
+
   <h2>Qué cubren</h2>
   <table>
     <tr><th>Zona</th><th>Ejemplos de lo que se comprueba</th></tr>

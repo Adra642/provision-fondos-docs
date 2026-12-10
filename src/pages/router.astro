@@ -37,11 +37,25 @@ const flow = `flowchart TD
   <p>El store avisa (patrón Observer) y el router vuelve a evaluar la ruta actual.</p>
   <Snippet id="refresh" />
 
-  <h2>Preguntas probables</h2>
-  <details><summary>¿Qué pasa al recargar en <code>/solicitudes/7</code>?</summary><p>Vercel devuelve <code>index.html</code> para cualquier ruta que no sea un recurso, y el router la resuelve en el navegador.</p></details>
-  <details><summary>¿Por qué History API y no <code>#</code>?</summary><p>URLs limpias y compartibles; a cambio hace falta la reescritura en el servidor.</p></details>
-  <details><summary>¿Cómo se evitan fugas al cambiar de pantalla?</summary><p>Cada vista puede devolver una función de limpieza que el router ejecuta antes de pintar la siguiente.</p></details>
-  <details><summary>¿Y un bucle de redirecciones?</summary><p>A los cinco saltos deja de seguirlas y pinta la ruta en la que está.</p></details>
-  <details><summary>¿Los guards protegen los datos?</summary><p>No. La protección está en la API.</p></details>
-  <details><summary>¿Qué limitaciones tiene?</summary><p>No hay rutas anidadas y las vistas no reciben la cadena de consulta (<code>?a=b</code>). La aplicación no las necesita.</p></details>
+  <h2>Recorrido de un ejemplo</h2>
+  <p>Alguien sin sesión abre <code>/solicitudes/7</code>:</p>
+  <ol>
+    <li>El servidor devuelve <code>index.html</code>, como para cualquier ruta que no sea un archivo.</li>
+    <li>El router compara la ruta con los patrones y obtiene <code>id = 7</code>.</li>
+    <li>El guard ve que no hay sesión y redirige a <code>/login</code> sin añadir historial.</li>
+    <li>Al iniciar sesión el store avisa, el router vuelve a evaluar y pinta la pantalla que corresponde.</li>
+  </ol>
+
+  <h2>El store: patrón Observer</h2>
+  <p>Guarda el estado de la sesión y avisa a quien se haya suscrito. Es todo el «gestor de estado» de la aplicación.</p>
+  <Snippet id="store" />
+
+  <h2>Decisiones y límites</h2>
+  <table>
+    <tr><td><b>History API en vez de <code>#</code></b></td><td>URLs limpias y compartibles; exige la reescritura en el servidor.</td></tr>
+    <tr><td><b>Limpieza de vistas</b></td><td>Cada vista puede devolver una función que se ejecuta antes de pintar la siguiente, para soltar suscripciones.</td></tr>
+    <tr><td><b>Bucles de redirección</b></td><td>A los cinco saltos deja de seguirlos y pinta la ruta en la que está.</td></tr>
+    <tr><td><b>Seguridad</b></td><td>Los guards solo mejoran la navegación; los datos los protege la API.</td></tr>
+    <tr><td><b>Sin rutas anidadas</b></td><td>La aplicación no las necesita.</td></tr>
+  </table>
 </Base>
