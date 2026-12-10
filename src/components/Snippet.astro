@@ -1,0 +1,24 @@
+---
+import { Code } from 'astro:components';
+import snippets from '../data/snippets.json';
+
+interface Props {
+  id: keyof typeof snippets;
+}
+
+const snippet = snippets[Astro.props.id];
+const marked = new Set(snippet.marked);
+const highlight = {
+  line(this: { addClassToHast(node: any, name: string): void }, node: any, line: number) {
+    if (marked.has(line)) this.addClassToHast(node, 'marked');
+  },
+};
+---
+
+<figure class="snippet">
+  <figcaption>
+    <span>{snippet.file}</span>
+    <a href={snippet.url} target="_blank" rel="noopener">Ver en GitHub ↗</a>
+  </figcaption>
+  <Code code={snippet.code} lang="ts" theme="github-dark" transformers={[highlight]} />
+</figure>

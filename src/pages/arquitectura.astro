@@ -1,0 +1,51 @@
+---
+import Base from '../layouts/Base.astro';
+import Diagram from '../components/Diagram.astro';
+
+const system = `flowchart LR
+  B["Navegador: SPA (Vercel)"] -->|inicio de sesión| A["Supabase Auth"]
+  B -->|"REST + JWT"| N["API NestJS sobre Bun (Render)"]
+  N -->|Prisma| P[("PostgreSQL (Supabase)")]
+  N --> S["Storage privado: justificantes"]`;
+---
+
+<Base title="Arquitectura" lead="Una SPA sin framework, una API que decide todo y Supabase solo para identidad, datos y archivos.">
+  <Diagram chart={system} />
+
+  <h2>Stack y por qué</h2>
+  <table>
+    <tr><th>Capa</th><th>Elección</th><th>Motivo</th></tr>
+    <tr><td>Web</td><td>TypeScript, Vite, Tailwind</td><td>El curso exige lógica de componentes y router nativos.</td></tr>
+    <tr><td>API</td><td>NestJS, Prisma 7</td><td>Módulos, guards globales y acceso tipado a datos.</td></tr>
+    <tr><td>Validación</td><td>Zod en <code>packages/shared</code></td><td>Un solo esquema para formulario y API.</td></tr>
+    <tr><td>Datos y acceso</td><td>Supabase</td><td>PostgreSQL, Auth con OAuth y Storage en plan gratuito.</td></tr>
+    <tr><td>Calidad</td><td>Biome, Vitest, Playwright, Lefthook</td><td>Mismos comandos en local y en CI.</td></tr>
+    <tr><td>Runtime</td><td>Bun (monorepo con workspaces)</td><td>Un gestor para web, API y paquete compartido.</td></tr>
+  </table>
+
+  <h2>Carpetas</h2>
+  <table>
+    <tr><td><code>apps/web</code></td><td>router, store, vistas y componentes</td></tr>
+    <tr><td><code>apps/api</code></td><td>controladores finos; reglas en servicios y dominio; repositorios sobre Prisma</td></tr>
+    <tr><td><code>packages/shared</code></td><td>esquemas Zod, enumerados y tipos</td></tr>
+    <tr><td><code>e2e</code></td><td>Playwright</td></tr>
+  </table>
+
+  <h2>Patrones usados, solo donde resuelven algo</h2>
+  <table>
+    <tr><td>State (tablas de transiciones)</td><td>Ciclos de solicitud y liquidación</td></tr>
+    <tr><td>Strategy</td><td>Cuadre, descuento por nómina o reembolso</td></tr>
+    <tr><td>Repository</td><td>Prisma fuera de las reglas de negocio</td></tr>
+    <tr><td>Observer</td><td>Store del frontend</td></tr>
+  </table>
+
+  <details>
+    <summary>Reglas de negocio que conviene recordar</summary>
+    <ul>
+      <li>Importes en <code>Decimal(12,2)</code>, nunca coma flotante; viajan como texto en JSON.</li>
+      <li>No se reserva presupuesto: se comprueba al autorizar y se consume al cerrar la liquidación.</li>
+      <li>Con el límite de diferencia en 0, los documentos deben cuadrar exactamente.</li>
+      <li>Base de datos con nombres en español; código en inglés.</li>
+    </ul>
+  </details>
+</Base>

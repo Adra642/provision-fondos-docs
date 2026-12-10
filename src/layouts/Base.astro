@@ -1,0 +1,47 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  lead?: string;
+}
+
+const { title, lead } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const pages = [
+  ['', 'Inicio'],
+  ['arquitectura', 'Arquitectura'],
+  ['autenticacion', 'Autenticación'],
+  ['estados', 'Máquinas de estado'],
+  ['router', 'Router SPA'],
+  ['pruebas-unitarias', 'Unitarias'],
+  ['pruebas-e2e', 'E2E'],
+  ['vibe-coding', 'Vibe coding'],
+];
+const current = Astro.url.pathname.replace(base, '').replaceAll('/', '');
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · Provisión de fondos</title>
+  </head>
+  <body>
+    <nav aria-label="Principal">
+      {
+        pages.map(([path, label]) => (
+          <a href={`${base}/${path}${path ? '/' : ''}`} aria-current={current === path ? 'page' : undefined}>
+            {label}
+          </a>
+        ))
+      }
+    </nav>
+    <main>
+      <h1>{title}</h1>
+      {lead && <p class="lead">{lead}</p>}
+      <slot />
+    </main>
+  </body>
+</html>

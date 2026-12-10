@@ -1,0 +1,191 @@
+{
+  "verifier": {
+    "file": "apps/api/src/auth/supabase-token.verifier.ts",
+    "code": "export class SupabaseTokenVerifier extends TokenVerifier {\n  private readonly keys: JWTVerifyGetKey;\n  private readonly issuer: string;\n\n  constructor(supabaseUrl: string = process.env.SUPABASE_URL ?? '', keys?: JWTVerifyGetKey) {\n    super();\n    const base = supabaseUrl.replace(/\\/+$/, '');\n    this.issuer = `${base}/auth/v1`;\n    this.keys = keys ?? createRemoteJWKSet(new URL(`${this.issuer}/.well-known/jwks.json`));\n  }\n\n  async verify(token: string): Promise<TokenClaims> {\n    try {\n      const { payload } = await jwtVerify(token, this.keys, {\n        issuer: this.issuer,\n        audience: 'authenticated',\n      });\n      if (!payload.sub) throw new Error('missing subject');\n      const email = typeof payload.email === 'string' ? payload.email : null;\n      return { sub: payload.sub, email };\n    } catch {\n      throw new UnauthorizedException('Invalid or expired token');\n    }\n  }\n}",
+    "marked": [
+      9,
+      15,
+      16
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/auth/supabase-token.verifier.ts#L11-L35"
+  },
+  "guards": {
+    "file": "apps/api/src/auth/auth.guards.ts",
+    "code": "export class RolesGuard implements CanActivate {\n  constructor(private readonly reflector: Reflector) {}\n\n  canActivate(context: ExecutionContext): boolean {\n    const targets = [context.getHandler(), context.getClass()];\n    if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, targets)) return true;\n    if (this.reflector.getAllAndOverride<boolean>(ANY_AUTHENTICATED_KEY, targets)) return true;\n    const required = this.reflector.getAllAndOverride<RoleType[]>(ROLES_KEY, targets);\n    const user = context.switchToHttp().getRequest<AuthedRequest>().user;\n    if (!required || required.length === 0 || !user) {\n      throw new ForbiddenException('Route does not declare who may call it');\n    }\n    if (!user.active) throw new ForbiddenException('Inactive account');\n    if (user.roles.includes(Role.Pending))\n      throw new ForbiddenException('Account pending activation');\n    if (!required.some((role) => user.roles.includes(role))) {\n      throw new ForbiddenException('Insufficient role');\n    }\n    return true;\n  }\n}",
+    "marked": [
+      10,
+      14,
+      16
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/auth/auth.guards.ts#L50-L70"
+  },
+  "roles": {
+    "file": "apps/api/src/auth/roles.service.ts",
+    "code": "resolve(facts: RoleFacts): Role[] {\n  if (facts.status !== PersonStatus.Active) return [];\n  const roles: Role[] = [];\n  if (facts.isAdmin) roles.push(Role.Admin);\n  if (facts.managedDepartmentName !== null) {\n    roles.push(Role.AreaManager);\n    if (facts.managedDepartmentName === ControlDepartmentName) roles.push(Role.Control);\n    if (facts.managedDepartmentName === TreasuryDepartmentName) roles.push(Role.Treasury);\n  } else if (facts.departmentId !== null && !facts.isAdmin) {\n    roles.push(Role.General);\n  }\n  if (roles.length === 0) roles.push(Role.Pending);\n  return roles;\n}",
+    "marked": [
+      2,
+      9,
+      12
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/auth/roles.service.ts#L27-L40"
+  },
+  "scope": {
+    "file": "apps/api/src/auth/read-scope.policy.ts",
+    "code": "export function readScopeFor(\n  user: Pick<CurrentUser, 'personId' | 'roles' | 'managedDepartmentId'>,\n): ReadScope {\n  const scope: ReadScope = { requests: [], settlements: [] };\n  for (const role of user.roles) {\n    if (role === Role.Admin) {\n      scope.requests.push({ kind: 'all' });\n      scope.settlements.push({ kind: 'all' });\n    } else if (role === Role.General) {\n      scope.requests.push({ kind: 'requester', personId: user.personId });\n      scope.settlements.push({ kind: 'requester', personId: user.personId });\n    } else if (role === Role.AreaManager && user.managedDepartmentId !== null) {\n      scope.requests.push({ kind: 'department', departmentId: user.managedDepartmentId });\n      scope.settlements.push({\n        kind: 'department',\n        departmentId: user.managedDepartmentId,\n        excludeStatuses: [SettlementStatus.Editing],\n      });\n    } else if (role === Role.Control) {\n      scope.requests.push({\n        kind: 'statuses',\n        statuses: [RequestStatus.Approved, RequestStatus.Authorized, RequestStatus.Delivered],\n      });\n      scope.settlements.push(\n        {\n          kind: 'statuses',\n          statuses: [\n            SettlementStatus.Approved,\n            SettlementStatus.SentToControl,\n            SettlementStatus.Authorized,\n          ],\n        },\n        {\n          kind: 'origin',\n          statuses: [SettlementStatus.Observed, SettlementStatus.Rejected],\n          origin: ObservationOrigin.Control,\n        },\n      );\n    } else if (role === Role.Treasury) {\n      scope.requests.push({\n        kind: 'statuses',\n        statuses: [RequestStatus.Authorized, RequestStatus.Delivered],\n      });\n    }\n  }\n  return scope;\n}",
+    "marked": [
+      10,
+      11,
+      17,
+      36
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/auth/read-scope.policy.ts#L25-L71"
+  },
+  "requestTable": {
+    "file": "apps/api/src/modules/requests/request-transitions.ts",
+    "code": "export const REQUEST_TRANSITIONS: readonly Transition[] = [\n  { action: RequestAction.Edit, from: [Editing, Observed], to: Editing, actor: 'REQUESTER' },\n  { action: RequestAction.Approve, from: [Editing, Observed], to: Approved, actor: 'AREA_MANAGER' },\n  { action: RequestAction.Observe, from: [Editing, Observed], to: Observed, actor: 'AREA_MANAGER' },\n  { action: RequestAction.Reject, from: [Editing, Observed], to: Rejected, actor: 'AREA_MANAGER' },\n  { action: RequestAction.Cancel, from: [Editing, Observed], to: Cancelled, actor: 'REQUESTER' },\n  { action: RequestAction.Authorize, from: [Approved], to: Authorized, actor: 'CONTROL' },\n  { action: RequestAction.Deliver, from: [Authorized], to: Delivered, actor: 'TREASURY' },\n];",
+    "marked": [],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/modules/requests/request-transitions.ts#L21-L29"
+  },
+  "settlementTable": {
+    "file": "apps/api/src/modules/settlements/settlement-transitions.ts",
+    "code": "export const SETTLEMENT_TRANSITIONS: readonly SettlementTransition[] = [\n  {\n    action: SettlementAction.Submit,\n    from: [{ status: Editing }, { status: Observed, origin: Area }],\n    to: PendingApproval,\n    actor: 'REQUESTER',\n  },\n  {\n    action: SettlementAction.Edit,\n    from: [{ status: Observed, origin: Area }],\n    to: Editing,\n    actor: 'REQUESTER',\n  },\n  {\n    action: SettlementAction.Approve,\n    from: [{ status: PendingApproval }],\n    to: Approved,\n    actor: 'AREA_MANAGER',\n  },\n  {\n    action: SettlementAction.Observe,\n    from: [{ status: PendingApproval }],\n    to: Observed,\n    actor: 'AREA_MANAGER',\n    setsOrigin: Area,\n  },\n  {\n    action: SettlementAction.Reject,\n    from: [{ status: PendingApproval }],\n    to: Rejected,\n    actor: 'AREA_MANAGER',\n    setsOrigin: Area,\n  },\n  {\n    action: SettlementAction.Revert,\n    from: [{ status: Approved }],\n    to: Editing,\n    actor: 'AREA_MANAGER',\n  },\n  {\n    action: SettlementAction.Send,\n    from: [{ status: Approved }, { status: Observed, origin: Control }],\n    to: SentToControl,\n    actor: 'AREA_MANAGER',\n  },\n  {\n    action: SettlementAction.Return,\n    from: [{ status: Observed, origin: Control }],\n    to: Editing,\n    actor: 'AREA_MANAGER',\n  },\n  {\n    action: SettlementAction.Observe,\n    from: [{ status: SentToControl }],\n    to: Observed,\n    actor: 'CONTROL',\n    setsOrigin: Control,\n  },\n  {\n    action: SettlementAction.Reject,\n    from: [{ status: SentToControl }],\n    to: Rejected,\n    actor: 'CONTROL',\n    setsOrigin: Control,\n  },\n  {\n    action: SettlementAction.Authorize,\n    from: [{ status: SentToControl }],\n    to: Authorized,\n    actor: 'CONTROL',\n  },\n];",
+    "marked": [
+      4,
+      10,
+      25,
+      32,
+      42,
+      48,
+      57,
+      64
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/modules/settlements/settlement-transitions.ts#L33-L104"
+  },
+  "resolve": {
+    "file": "apps/api/src/modules/settlements/settlement-transitions.ts",
+    "code": "export function resolveTransition(\n  action: SettlementAction,\n  user: Person,\n  settlement: SettlementFacts,\n): Resolution {\n  const asActor = transitionsFor(action).filter((entry) => isActor(entry.actor, user, settlement));\n  if (asActor.length === 0) return { kind: 'forbidden' };\n  const match = asActor.find((entry) => canMoveFrom(entry, settlement.status, settlement.origin));\n  return match ? { kind: 'found', transition: match } : { kind: 'wrong-state' };\n}",
+    "marked": [
+      7,
+      9
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/modules/settlements/settlement-transitions.ts#L166-L175"
+  },
+  "run": {
+    "file": "apps/api/src/modules/requests/requests.service.ts",
+    "code": "private async run(\n  user: CurrentUser,\n  id: number,\n  action: RequestAction,\n  apply: (tx: RequestsTx, row: RequestRow, now: Date) => Promise<RequestStatus | null>,\n): Promise<void> {\n  const transition = transitionFor(action);\n  if (!transition) throw new UnprocessableEntityException('Unknown action');\n  const now = this.clock.now();\n  await this.repository.runInTransaction(async (tx) => {\n    const locked = await tx.lock(id, readScopeFor(user));\n    if (!locked?.visible) throw new NotFoundException('Request not found');\n    const { row } = locked;\n    const facts = {\n      status: row.status,\n      requesterId: row.requesterId,\n      requesterDepartmentId: row.requester.departmentId,\n    };\n    if (!isActor(transition.actor, user, facts))\n      throw new ForbiddenException('Not allowed to do this');\n    if (!canMoveFrom(transition, row.status)) {\n      throw new ConflictException(`Cannot ${action} a request in status ${row.status}`);\n    }\n    const newStatus = await apply(tx, row, now);\n    if (newStatus === null) return;\n    await tx.update(id, { status: newStatus });\n    await tx.addHistory(id, row.status, newStatus, user.personId);\n  });\n}",
+    "marked": [
+      10,
+      11,
+      19,
+      21,
+      27
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/modules/requests/requests.service.ts#L218-L246"
+  },
+  "render": {
+    "file": "apps/web/src/router/router.ts",
+    "code": "const render = (rawPath: string, redirects = 0): void => {\n  const path = new URL(rawPath, window.location.origin).pathname;\n  const matched = match(path);\n  const context: RouteContext = {\n    path,\n    params: matched?.params ?? {},\n    navigate: (target, opts) => router.navigate(target, opts),\n  };\n  for (const guard of matched?.route.guards ?? []) {\n    const redirect = guard(context);\n    if (redirect !== null && redirect !== path) {\n      if (redirects >= MAX_REDIRECTS) break;\n      window.history.replaceState(null, '', redirect);\n      render(redirect, redirects + 1);\n      return;\n    }\n  }\n  cleanup?.();\n  options.container.replaceChildren();\n  const view = matched?.route.view ?? options.notFound;\n  cleanup = view(options.container, context);\n};",
+    "marked": [
+      10,
+      12,
+      18,
+      21
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/web/src/router/router.ts#L76-L97"
+  },
+  "compile": {
+    "file": "apps/web/src/router/router.ts",
+    "code": "function compile(pattern: string): { regex: RegExp; names: string[] } {\n  const names: string[] = [];\n  const source = pattern\n    .split('/')\n    .map((segment) => {\n      if (segment.startsWith(':')) {\n        names.push(segment.slice(1));\n        return '([^/]+)';\n      }\n      return segment.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\n    })\n    .join('/');\n  return { regex: new RegExp(`^${source}/?$`), names };\n}",
+    "marked": [
+      6,
+      13
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/web/src/router/router.ts#L37-L50"
+  },
+  "click": {
+    "file": "apps/web/src/router/router.ts",
+    "code": "const onClick = (event: MouseEvent): void => {\n  if (event.defaultPrevented || event.button !== 0) return;\n  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;\n  const anchor = (event.target as Element | null)?.closest('a[href]');\n  if (!(anchor instanceof HTMLAnchorElement)) return;\n  if (anchor.target && anchor.target !== '_self') return;\n  if (anchor.hasAttribute('download')) return;\n  const url = new URL(anchor.href, window.location.href);\n  if (url.origin !== window.location.origin) return;\n  event.preventDefault();\n  router.navigate(url.pathname + url.search);\n};",
+    "marked": [
+      9,
+      10,
+      11
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/web/src/router/router.ts#L101-L112"
+  },
+  "webGuards": {
+    "file": "apps/web/src/router/guards.ts",
+    "code": "export function createGuards(getState: () => SessionState) {\n  const authenticated: Guard = () => {\n    const state = getState();\n    if (state.status === 'anonymous') return '/login';\n    if (state.status === 'error') return '/error';\n    if (state.status !== 'ready') return null;\n    const home = homeFor(state);\n    return home === '/' ? null : home;\n  };\n\n  const guestOnly: Guard = () => {\n    const state = getState();\n    return state.status === 'ready' ? homeFor(state) : null;\n  };\n\n  /** For screens that only make sense in one account state ('/pendiente', '/inactiva'). */\n  const onlyAt =\n    (path: '/pendiente' | '/inactiva'): Guard =>\n    () => {\n      const state = getState();\n      if (state.status === 'anonymous') return '/login';\n      if (state.status !== 'ready') return null;\n      const home = homeFor(state);\n      return home === path ? null : home;\n    };\n\n  const hasRole =\n    (...roles: Role[]): Guard =>\n    (context) => {\n      const redirect = authenticated(context);\n      if (redirect) return redirect;\n      const state = getState();\n      if (state.status !== 'ready') return null;\n      return roles.some((role) => state.me.roles.includes(role)) ? null : '/sin-acceso';\n    };\n\n  return {\n    authenticated,\n    guestOnly,\n    pendingOnly: onlyAt('/pendiente'),\n    inactiveOnly: onlyAt('/inactiva'),\n    hasRole,\n  };\n}",
+    "marked": [
+      4,
+      21,
+      34
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/web/src/router/guards.ts#L17-L60"
+  },
+  "routes": {
+    "file": "apps/web/src/app.ts",
+    "code": "  path: '/solicitudes',\n  view: requestListView(api, { inbox: false, canCreate: () => hasRole(Role.General) }),\n  guards: [guards.hasRole(...BUSINESS_ROLES)],\n},",
+    "marked": [
+      3
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/web/src/app.ts#L80-L83"
+  },
+  "refresh": {
+    "file": "apps/web/src/app.ts",
+    "code": "let previous = session.store.get().status;\nconst unsubscribe = session.store.subscribe((state) => {\n  paint();\n  // Re-render only when the account state changed, not while the profile is loading.\n  if (state.status !== 'loading' && state.status !== previous) router.refresh();\n  previous = state.status;\n});",
+    "marked": [
+      5
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/web/src/app.ts#L153-L159"
+  },
+  "testTable": {
+    "file": "apps/api/src/modules/requests/request-transitions.spec.ts",
+    "code": "describe('request transition table', () => {\n  const valid: [RequestAction, number[], RequestStatus][] = [\n    [RequestAction.Edit, [0, 3], RequestStatus.Editing],\n    [RequestAction.Approve, [0, 3], RequestStatus.Approved],\n    [RequestAction.Observe, [0, 3], RequestStatus.Observed],\n    [RequestAction.Reject, [0, 3], RequestStatus.Rejected],\n    [RequestAction.Cancel, [0, 3], RequestStatus.Cancelled],\n    [RequestAction.Authorize, [1], RequestStatus.Authorized],\n    [RequestAction.Deliver, [5], RequestStatus.Delivered],\n  ];\n\n  it.each(valid)('%s is allowed only from %j and leads to %i', (action, sources, target) => {\n    const transition = transitionFor(action);\n    if (!transition) throw new Error(`missing transition ${action}`);\n    expect(transition.to).toBe(target);\n    for (const status of ALL_STATUSES) {\n      expect(canMoveFrom(transition, status)).toBe(sources.includes(status));\n    }\n  });\n\n  it('never leaves a final status', () => {\n    for (const entry of REQUEST_TRANSITIONS) {\n      for (const status of FINAL) expect(canMoveFrom(entry, status)).toBe(false);\n    }\n  });\n\n  it('has exactly one entry per action', () => {\n    const actions = REQUEST_TRANSITIONS.map((entry) => entry.action);\n    expect(new Set(actions).size).toBe(actions.length);\n  });\n});",
+    "marked": [],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/modules/requests/request-transitions.spec.ts#L21-L51"
+  },
+  "testRoles": {
+    "file": "apps/api/src/auth/roles.service.spec.ts",
+    "code": "it('does not make an admin a General user, so they cannot create requests', () => {\n  expect(service.resolve({ ...base, isAdmin: true })).toEqual([Role.Admin]);\n});",
+    "marked": [],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/auth/roles.service.spec.ts#L38-L40"
+  },
+  "testRouter": {
+    "file": "apps/web/src/router/router.test.ts",
+    "code": "it('intercepts same-origin link clicks but not external or modified ones', () => {\n  start([\n    { path: '/', view: page('home') },\n    { path: '/solicitudes', view: page('list') },\n  ]);\n  const link = document.createElement('a');\n  link.href = '/solicitudes';\n  document.body.append(link);\n  link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));\n  expect(container.textContent).toBe('list:{}');\n\n  router.navigate('/');\n  const modified = new MouseEvent('click', {\n    bubbles: true,\n    cancelable: true,\n    button: 0,\n    ctrlKey: true,\n  });\n  link.dispatchEvent(modified);\n  expect(modified.defaultPrevented).toBe(false);\n\n  const external = document.createElement('a');\n  external.href = 'https://example.com/x';\n  document.body.append(external);\n  const externalClick = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });\n  external.dispatchEvent(externalClick);\n  expect(externalClick.defaultPrevented).toBe(false);\n});",
+    "marked": [],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/web/src/router/router.test.ts#L77-L104"
+  },
+  "testToken": {
+    "file": "apps/api/test/auth.spec.ts",
+    "code": "it('ignores role claims inside the token', async () => {\n  const token = await sign({\n    sub: subFor('usuario@fondos.test'),\n    email: 'usuario@fondos.test',\n    extra: { role: 'admin', app_metadata: { roles: ['ADMIN'] } },\n  });\n  const response = await get('/me', token);\n  expect(response.body.roles).toEqual([Role.General]);\n});",
+    "marked": [],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/test/auth.spec.ts#L149-L157"
+  },
+  "e2eFlow": {
+    "file": "e2e/happy-path.spec.ts",
+    "code": "const manager = await as(USERS.manager);\nawait manager.goto('/bandeja');\nawait tableRow(manager, title).getByRole('link').click();\nawait button(manager, 'Aprobar').click();\nawait expect(fact(manager, 'Estado')).toHaveText('Aprobada');\n\nconst control = await as(USERS.control);\nawait control.goto(requestPath);\nawait button(control, 'Autorizar').click();\nawait expect(fact(control, 'Estado')).toHaveText('Autorizada');\n\nconst treasury = await as(USERS.treasury);\nawait treasury.goto(requestPath);\nawait button(treasury, 'Entregar fondos').click();\nawait expect(fact(treasury, 'Estado')).toHaveText('Entregada');",
+    "marked": [],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/e2e/happy-path.spec.ts#L23-L37"
+  },
+  "e2eActor": {
+    "file": "e2e/support.ts",
+    "code": "/** `as(email)` gives a signed-in page in its own browser context, one per person. */\nexport const test = base.extend<{ as: (email: string) => Promise<Page> }>({\n  as: async ({ browser }, use) => {\n    const pages = new Map<string, Page>();\n    await use(async (email) => {\n      const existing = pages.get(email);\n      if (existing) return existing;\n      const page = await signedInPage(browser, email);\n      pages.set(email, page);\n      return page;\n    });\n    for (const page of pages.values()) await page.context().close();\n  },\n});",
+    "marked": [],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/e2e/support.ts#L38-L51"
+  },
+  "e2eDenied": {
+    "file": "e2e/access-denied.spec.ts",
+    "code": "test('the API refuses what the interface hides', async () => {\n  const { id } = await createRequest();\n\n  expect((await fetch(`${API_URL}/requests`)).status).toBe(401);\n  expect((await callApi(USERS.requester, 'GET', '/users')).status).toBe(403);\n  expect((await callApi(USERS.requester, 'POST', `/requests/${id}/approve`)).status).toBe(403);\n  expect((await callApi(USERS.manager, 'POST', '/requests', {})).status).toBe(403);\n  expect((await callApi(USERS.treasury, 'POST', `/requests/${id}/authorize`)).status).toBe(403);\n  // Out of scope is answered as missing, so ids reveal nothing.\n  expect((await callApi(USERS.treasury, 'POST', `/requests/${id}/deliver`)).status).toBe(404);\n  // Right role and scope, wrong state: the second approval conflicts.\n  expect((await callApi(USERS.manager, 'POST', `/requests/${id}/approve`)).status).toBe(200);\n  expect((await callApi(USERS.manager, 'POST', `/requests/${id}/approve`)).status).toBe(409);\n});",
+    "marked": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      10,
+      13
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/e2e/access-denied.spec.ts#L19-L32"
+  }
+}

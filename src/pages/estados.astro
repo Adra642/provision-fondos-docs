@@ -1,0 +1,72 @@
+---
+import Base from '../layouts/Base.astro';
+import Diagram from '../components/Diagram.astro';
+import Snippet from '../components/Snippet.astro';
+
+const request = `stateDiagram-v2
+  state "En edición" as Edicion
+  [*] --> Edicion
+  Edicion --> Aprobada: responsable
+  Edicion --> Observada: responsable
+  Observada --> Edicion: solicitante edita
+  Observada --> Aprobada: responsable
+  Edicion --> Rechazada: responsable
+  Observada --> Rechazada: responsable
+  Edicion --> Anulada: solicitante
+  Observada --> Anulada: solicitante
+  Aprobada --> Autorizada: Control
+  Autorizada --> Entregada: Pagaduría`;
+
+const settlement = `stateDiagram-v2
+  state "En edición" as Edicion
+  state "Pendiente de aprobación" as Pendiente
+  state "Observada por el área" as ObservadaArea
+  state "Enviada a Control" as Enviada
+  state "Observada por Control" as ObservadaControl
+  [*] --> Edicion
+  Edicion --> Pendiente: solicitante envía
+  Pendiente --> Aprobada: responsable
+  Pendiente --> ObservadaArea: responsable
+  ObservadaArea --> Pendiente: solicitante envía
+  ObservadaArea --> Edicion: solicitante edita
+  Aprobada --> Edicion: revierte
+  Aprobada --> Enviada: responsable envía
+  Enviada --> ObservadaControl: Control
+  ObservadaControl --> Enviada: reenvía
+  ObservadaControl --> Edicion: devuelve
+  Enviada --> Autorizada: Control
+  Pendiente --> Rechazada: responsable
+  Enviada --> Rechazada: Control`;
+---
+
+<Base title="Máquinas de estado" lead="Cada cambio de estado es una fila de una tabla: acción, desde dónde, hacia dónde y quién.">
+  <h2>El problema</h2>
+  <p>Con condicionales repartidos, es fácil que la pantalla ofrezca algo que la API prohíbe, o al revés. Con una tabla hay una sola respuesta.</p>
+
+  <h2>Solicitud</h2>
+  <Diagram chart={request} />
+  <Snippet id="requestTable" />
+  <Snippet id="run" />
+  <p>La secuencia es siempre la misma: transacción, bloqueo de la fila, ámbito, actor, estado, cambio e historial.</p>
+
+  <h2>Liquidación</h2>
+  <p>«Observada» significa dos cosas según quién observe, por eso el origen forma parte del estado de partida.</p>
+  <Diagram chart={settlement} />
+  <Snippet id="resolve" />
+  <details>
+    <summary>La tabla completa de la liquidación</summary>
+    <Snippet id="settlementTable" />
+  </details>
+
+  <h2>La misma tabla sirve para dos cosas</h2>
+  <table>
+    <tr><td><code>allowedActions</code></td><td>La API envía las acciones posibles y la web solo pinta esos botones.</td></tr>
+    <tr><td><code>canMoveFrom</code> e <code>isActor</code></td><td>Se vuelven a comprobar al ejecutar la acción.</td></tr>
+  </table>
+
+  <h2>Preguntas probables</h2>
+  <details><summary>¿Y si dos personas actúan a la vez?</summary><p>La segunda espera el bloqueo <code>FOR UPDATE</code>, relee el estado y recibe 409.</p></details>
+  <details><summary>¿Por qué no una librería de máquinas de estado?</summary><p>Una tabla de datos y dos funciones son suficientes, y se prueban recorriéndola.</p></details>
+  <details><summary>¿Qué pasa al rechazar una liquidación?</summary><p>En la misma transacción se crea otra en edición para el solicitante (decisión 0004).</p></details>
+  <details><summary>¿Dónde están las condiciones que no son de estado?</summary><p>En el servicio: observación obligatoria, saldo, límite de diferencia y documentos mínimos. Responden 422.</p></details>
+</Base>

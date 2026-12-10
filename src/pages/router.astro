@@ -1,0 +1,47 @@
+---
+import Base from '../layouts/Base.astro';
+import Diagram from '../components/Diagram.astro';
+import Snippet from '../components/Snippet.astro';
+
+const flow = `flowchart TD
+  C["clic en enlace / navigate / atrás"] --> M["buscar la ruta"]
+  M --> G{"¿algún guard redirige?"}
+  G -->|sí| R["replaceState y volver a buscar"] --> M
+  G -->|no| L["limpiar la vista anterior"]
+  L --> V["pintar la nueva vista"]`;
+---
+
+<Base title="Router SPA" lead="Unas 140 líneas sobre la History API: rutas con parámetros, guards, enlaces interceptados y limpieza de vistas.">
+  <h2>El problema</h2>
+  <p>El curso pide una SPA sin recargas y con enrutamiento propio, sin framework.</p>
+  <Diagram chart={flow} />
+
+  <h2>1. De patrón a expresión regular</h2>
+  <p><code>/solicitudes/:id</code> captura el segmento y lo entrega como parámetro.</p>
+  <Snippet id="compile" />
+
+  <h2>2. Pintar</h2>
+  <p>Primero los guards; después se limpia la vista anterior y se pinta la nueva.</p>
+  <Snippet id="render" />
+
+  <h2>3. Interceptar enlaces</h2>
+  <p>Un solo listener en <code>document</code>. Se respetan Ctrl+clic, enlaces externos, <code>target</code> y descargas.</p>
+  <Snippet id="click" />
+
+  <h2>4. Guards según la sesión</h2>
+  <Snippet id="webGuards" />
+  <p>Cada ruta declara los suyos:</p>
+  <Snippet id="routes" />
+
+  <h2>5. Cuando cambia la sesión</h2>
+  <p>El store avisa (patrón Observer) y el router vuelve a evaluar la ruta actual.</p>
+  <Snippet id="refresh" />
+
+  <h2>Preguntas probables</h2>
+  <details><summary>¿Qué pasa al recargar en <code>/solicitudes/7</code>?</summary><p>Vercel devuelve <code>index.html</code> para cualquier ruta que no sea un recurso, y el router la resuelve en el navegador.</p></details>
+  <details><summary>¿Por qué History API y no <code>#</code>?</summary><p>URLs limpias y compartibles; a cambio hace falta la reescritura en el servidor.</p></details>
+  <details><summary>¿Cómo se evitan fugas al cambiar de pantalla?</summary><p>Cada vista puede devolver una función de limpieza que el router ejecuta antes de pintar la siguiente.</p></details>
+  <details><summary>¿Y un bucle de redirecciones?</summary><p>A los cinco saltos deja de seguirlas y pinta la ruta en la que está.</p></details>
+  <details><summary>¿Los guards protegen los datos?</summary><p>No. La protección está en la API.</p></details>
+  <details><summary>¿Qué limitaciones tiene?</summary><p>No hay rutas anidadas y las vistas no reciben la cadena de consulta (<code>?a=b</code>). La aplicación no las necesita.</p></details>
+</Base>

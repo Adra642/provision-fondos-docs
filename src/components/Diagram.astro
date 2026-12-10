@@ -1,0 +1,12 @@
+---
+interface Props {
+  chart: string;
+}
+---
+
+<pre class="mermaid">{Astro.props.chart}</pre>
+
+<script>
+  import mermaid from 'mermaid';
+  mermaid.initialize({ startOnLoad: true, theme: 'neutral', fontSize: 18 });
+</script>

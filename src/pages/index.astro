@@ -1,3 +1,33 @@
 ---
+import Base from '../layouts/Base.astro';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const review = [
+  ['autenticacion', 'Autenticación y permisos', 'Quién eres, qué puedes ver y qué puedes hacer.'],
+  ['estados', 'Máquinas de estado', 'Una tabla decide botones y permisos.'],
+  ['router', 'Router SPA', 'Navegación sin recargas, hecha a mano.'],
+];
 ---
-<h1>Provisión de fondos</h1>
+
+<Base title="Provisión de fondos" lead="Anticipos de gastos: se solicitan, se aprueban, se entregan y se liquidan con control de presupuesto y asientos contables.">
+  <p>
+    <a href="https://provision-fondos.vercel.app">Aplicación</a> ·
+    <a href="https://provision-fondos-api.onrender.com/docs">API (Swagger)</a> ·
+    <a href="https://github.com/Adra642/provision-fondos">Código</a>
+  </p>
+
+  <h2>Partes del código a revisar</h2>
+  <div class="cards">
+    {review.map(([path, name, text]) => (
+      <a class="card" href={`${base}/${path}/`}><b>{name}</b><br />{text}</a>
+    ))}
+  </div>
+
+  <h2>Orden de la exposición</h2>
+  <ol>
+    <li>Demo en vivo: perfiles, un ciclo completo y un acceso denegado.</li>
+    <li>Local y pruebas: <a href={`${base}/pruebas-unitarias/`}>unitarias</a> y <a href={`${base}/pruebas-e2e/`}>E2E</a>.</li>
+    <li><a href={`${base}/arquitectura/`}>Stack y arquitectura</a>.</li>
+    <li><a href={`${base}/vibe-coding/`}>Vibe coding y prompts</a>.</li>
+    <li>Deep-dive: las tres partes de arriba.</li>
+  </ol>
+</Base>

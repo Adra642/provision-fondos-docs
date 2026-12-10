@@ -1,0 +1,52 @@
+---
+import Base from '../layouts/Base.astro';
+import Snippet from '../components/Snippet.astro';
+import tests from '../data/tests.json';
+
+const entries = Object.entries(tests) as [string, number][];
+const sum = (match: (file: string) => boolean) =>
+  entries.filter(([file]) => match(file)).reduce((total, [, count]) => total + count, 0);
+const integration = (file: string) => file.startsWith('apps/api/test/');
+const groups = [
+  ['API: unitarias', sum((f) => f.startsWith('apps/api/src/'))],
+  ['Web', sum((f) => f.startsWith('apps/web/'))],
+  ['Paquete compartido', sum((f) => f.startsWith('packages/'))],
+  ['API: integración', sum(integration)],
+] as const;
+const total = sum(() => true);
+---
+
+<Base title="Pruebas unitarias y de integración" lead={`${total} pruebas con Vitest: ${total - sum(integration)} unitarias y ${sum(integration)} de integración contra PostgreSQL real.`}>
+  <div class="cards">
+    {groups.map(([name, count]) => <div class="card"><strong>{count}</strong>{name}</div>)}
+  </div>
+  <p><code>podman compose up -d</code> y después <code>bun run test</code>.</p>
+
+  <h2>Qué cubren</h2>
+  <table>
+    <tr><th>Zona</th><th>Ejemplos de lo que se comprueba</th></tr>
+    <tr><td>Transiciones</td><td>Cada acción solo desde sus estados; los finales no se abandonan; actor equivocado.</td></tr>
+    <tr><td>Dinero</td><td>Saldo igual vale; límites de la diferencia; asientos cuadrados; sin coma flotante.</td></tr>
+    <tr><td>Permisos</td><td>Roles derivados, ámbito de lectura, 401/403/404/409.</td></tr>
+    <tr><td>Transacciones</td><td>Dos autorizaciones simultáneas sobre la misma partida.</td></tr>
+    <tr><td>Web</td><td>Router, guards, store, formularios y texto de usuario nunca como HTML.</td></tr>
+  </table>
+
+  <h2>Cuatro ejemplos, uno por parte revisada</h2>
+  <h3>Estados: la tabla se recorre caso a caso</h3>
+  <Snippet id="testTable" />
+  <h3>Roles: una regla de negocio</h3>
+  <Snippet id="testRoles" />
+  <h3>Autenticación: el token no decide los roles</h3>
+  <Snippet id="testToken" />
+  <h3>Router: qué clics intercepta</h3>
+  <Snippet id="testRouter" />
+
+  <details>
+    <summary>Todos los archivos de prueba</summary>
+    <table>
+      <tr><th>Archivo</th><th>Pruebas</th></tr>
+      {entries.map(([file, count]) => <tr><td>{file}</td><td>{count}</td></tr>)}
+    </table>
+  </details>
+</Base>

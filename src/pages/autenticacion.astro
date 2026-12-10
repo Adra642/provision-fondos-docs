@@ -1,0 +1,65 @@
+---
+import Base from '../layouts/Base.astro';
+import Diagram from '../components/Diagram.astro';
+import Snippet from '../components/Snippet.astro';
+
+const flow = `sequenceDiagram
+  participant W as Web
+  participant S as Supabase Auth
+  participant A as API
+  participant D as Base de datos
+  W->>S: correo y contraseña u OAuth
+  S-->>W: JWT firmado
+  W->>A: petición con Bearer JWT
+  A->>S: claves públicas (JWKS)
+  A->>D: persona, departamento y roles
+  A-->>W: respuesta según rol, ámbito y estado`;
+---
+
+<Base title="Autenticación y permisos" lead="Supabase dice quién eres. La API, con su base de datos, decide qué puedes hacer.">
+  <h2>El problema</h2>
+  <p>Seis perfiles, cada uno ve cosas distintas, y ocultar un botón no protege nada: cualquiera puede llamar a la API.</p>
+  <Diagram chart={flow} />
+
+  <h2>Cuatro controles, en orden</h2>
+  <table>
+    <tr><th>Control</th><th>Pregunta</th><th>Si falla</th></tr>
+    <tr><td>Token</td><td>¿La firma, el emisor, la audiencia y la caducidad son válidos?</td><td>401</td></tr>
+    <tr><td>Rol</td><td>¿La ruta admite alguno de tus roles?</td><td>403</td></tr>
+    <tr><td>Ámbito</td><td>¿Puedes leer este registro?</td><td>404</td></tr>
+    <tr><td>Actor y estado</td><td>¿Te toca a ti y se puede ahora?</td><td>403 / 409</td></tr>
+  </table>
+
+  <h2>1. Verificar el token</h2>
+  <p>La API no guarda secretos de firma: descarga las claves públicas del proyecto. Del token solo usa <b>identidad</b>, nunca roles.</p>
+  <Snippet id="verifier" />
+
+  <h2>2. Cerrado por defecto</h2>
+  <p>El guard es global. Una ruta que no declara quién puede llamarla responde 403.</p>
+  <Snippet id="guards" />
+
+  <h2>3. Los roles se derivan en un solo sitio</h2>
+  <p>No hay columna «rol»: sale del departamento, de quién es su responsable y de <code>es_admin</code>.</p>
+  <Snippet id="roles" />
+
+  <h2>4. Ámbito de lectura</h2>
+  <p>Cada rol añade una condición; una persona ve la unión. La misma función filtra listas, detalles y consultas.</p>
+  <Snippet id="scope" />
+
+  <details>
+    <summary>Primer acceso: cómo se une la cuenta con la persona</summary>
+    <ol>
+      <li>Se busca la persona por el identificador de Supabase.</li>
+      <li>Si no existe, se vincula la persona activa y sin cuenta que tenga ese correo.</li>
+      <li>Si el correo ya está vinculado a otra cuenta, 409.</li>
+      <li>Si no hay nadie, se crea una persona sin departamento: «Pendiente de alta».</li>
+    </ol>
+    <p>Por eso la confirmación de correo es obligatoria: sin ella alguien podría registrarse con el correo de otra persona.</p>
+  </details>
+
+  <h2>Preguntas probables</h2>
+  <details><summary>¿Por qué 404 y no 403 para lo ajeno?</summary><p>Así no se revela qué identificadores existen.</p></details>
+  <details><summary>¿Los guards de la web no bastan?</summary><p>No. Solo mejoran la navegación; la API repite todas las comprobaciones.</p></details>
+  <details><summary>¿Qué protege la base de datos?</summary><p>RLS activado en todas las tablas y sin políticas: la clave pública de Supabase no puede leer nada.</p></details>
+  <details><summary>¿Cuánto tarda en aplicarse un cambio de rol?</summary><p>En la siguiente petición, porque los roles se leen de la base de datos cada vez, no del token.</p></details>
+</Base>

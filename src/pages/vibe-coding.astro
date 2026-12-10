@@ -1,0 +1,57 @@
+---
+import Base from '../layouts/Base.astro';
+import chat from '../data/chat.json';
+
+const repo = 'https://github.com/Adra642/provision-fondos/blob/main';
+const skills = [
+  ['workflow-transition', 'Todo cambio de estado comprueba rol y estado, en una transacción, con historial y pruebas.'],
+  ['api-module', 'Controlador fino, reglas en el servicio, Zod, guards y Swagger.'],
+  ['spa-view', 'Vistas sin framework: rutas, limpieza, pintado seguro y textos en un solo sitio.'],
+  ['testing', 'Qué cubrir, con qué datos y qué comandos.'],
+  ['verify', 'Biome, tipos, pruebas y build antes de dar algo por hecho.'],
+  ['prompt-log', 'Registrar prompts, correcciones y decisiones.'],
+];
+---
+
+<Base title="Vibe coding" lead="Primero se acordaron las reglas conversando; después Claude Code implementó fase a fase con esas reglas en el repositorio.">
+  <div class="cards">
+    <div class="card"><b>1. Conversación</b><br />Preguntas y decisiones en Claude.</div>
+    <div class="card"><b>2. Kit</b><br />CLAUDE.md, dominio, skills, hook y prompts.</div>
+    <div class="card"><b>3. Plan</b><br />Claude Code en modo plan.</div>
+    <div class="card"><b>4. Fases</b><br />Rama, pruebas y pull request por fase.</div>
+  </div>
+
+  <h2>Ficheros de instrucciones</h2>
+  <ul>
+    <li><a href={`${repo}/CLAUDE.md`}>CLAUDE.md</a>: stack, comandos y reglas fijas (sin <code>any</code>, <code>Decimal</code> para dinero, permisos en la API, no inventar reglas de negocio).</li>
+    <li><a href={`${repo}/docs/dominio.md`}>docs/dominio.md</a>: fuente de verdad del negocio.</li>
+    <li><a href={`${repo}/.claude/hooks/log-prompt.ts`}>Hook de registro</a>: cada prompt se añade solo a <a href={`${repo}/docs/prompts/registro.md`}>registro.md</a>.</li>
+    <li><a href={`${repo}/docs/decisiones`}>docs/decisiones/</a>: contexto, decisión y consecuencias.</li>
+  </ul>
+  <table>
+    <tr><th>Skill</th><th>Qué obliga a hacer</th></tr>
+    {skills.map(([name, text]) => <tr><td><code>{name}</code></td><td>{text}</td></tr>)}
+  </table>
+
+  <h2>La conversación inicial</h2>
+  <p>
+    Prompts tal como se escribieron, con un resumen de cada respuesta.{' '}
+    <a href="https://claude.ai/share/0a91de30-c1da-47b3-94ee-709be388b966">Ver la conversación completa ↗</a>
+  </p>
+  {chat.map((turn, i) => (
+    <details open={i === 0}>
+      <summary>{i + 1}. {turn.title}</summary>
+      <div class="prompt">{turn.prompt}</div>
+      <p><b>Respuesta:</b> {turn.answer}</p>
+    </details>
+  ))}
+
+  <h2>Qué hubo que corregir</h2>
+  <table>
+    <tr><th>Qué pasó</th><th>Qué se cambió</th></tr>
+    <tr><td>Un <code>db:migrate</code> pensado para local se aplicó a la base remota.</td><td>Comprobar <code>DATABASE_URL</code>; las E2E fijan sus propias variables.</td></tr>
+    <tr><td>La revisión manual vio que se podía liquidar un importe distinto.</td><td>Los documentos deben cuadrar exactamente (decisión 0017).</td></tr>
+    <tr><td>Las E2E vieron un «sin acceso» tras una acción correcta.</td><td>La aplicación vuelve al listado.</td></tr>
+    <tr><td>El plan dejaba opcional el número de documento.</td><td>Se pidió obligatorio.</td></tr>
+  </table>
+</Base>

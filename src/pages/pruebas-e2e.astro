@@ -1,0 +1,57 @@
+---
+import Base from '../layouts/Base.astro';
+import Diagram from '../components/Diagram.astro';
+import Snippet from '../components/Snippet.astro';
+
+const setup = `flowchart LR
+  P["Playwright"] --> W["Web :5180"]
+  W --> A["API :3100"]
+  W --> F["Sustituto de Supabase :54380"]
+  A --> F
+  A --> D[("PostgreSQL desechable")]`;
+
+const scenarios = [
+  ['Registro y acceso', 2, 'Confirmar correo, esperar el alta y entrar; contraseña errónea y cierre de sesión.'],
+  ['Ciclo completo', 1, 'De la solicitud a la liquidación autorizada, con justificante y asientos.'],
+  ['Observaciones', 3, 'Corregir una solicitud; observar el área; observar Control y reenviar o devolver.'],
+  ['Rechazos', 2, 'Solicitud rechazada; liquidación rechazada que abre otra.'],
+  ['Anulación', 1, 'Anular y comprobar que ya no admite acciones.'],
+  ['Ajustes', 3, 'Límite 0 bloquea el envío; descuento por nómina; reembolso.'],
+  ['Acceso denegado', 3, 'Pantallas de otro rol, registro ajeno y llamadas directas a la API.'],
+  ['Navegación', 4, 'Redirección al acceso, sin recargas, ruta desconocida y validación.'],
+] as const;
+---
+
+<Base title="Pruebas E2E" lead="19 pruebas con Playwright que usan la aplicación como una persona, con una ventana por perfil.">
+  <div class="cards">
+    <div class="card"><strong>19</strong>pruebas</div>
+    <div class="card"><strong>~1 min</strong>en local</div>
+    <div class="card"><strong>0</strong>secretos necesarios</div>
+  </div>
+  <p><code>bun run test:e2e</code> (la primera vez: <code>bunx playwright install chromium</code> desde <code>e2e/</code>).</p>
+
+  <h2>Escenarios</h2>
+  <table>
+    <tr><th>Grupo</th><th>Pruebas</th><th>Qué demuestra</th></tr>
+    {scenarios.map(([name, count, text]) => <tr><td>{name}</td><td>{count}</td><td>{text}</td></tr>)}
+  </table>
+
+  <h2>Un tramo del ciclo completo</h2>
+  <p>Cada persona actúa en su propio navegador y se comprueba el estado tras cada paso.</p>
+  <Snippet id="e2eFlow" />
+  <Snippet id="e2eActor" />
+
+  <h2>La API rechaza lo que la pantalla oculta</h2>
+  <Snippet id="e2eDenied" />
+
+  <h2>Contra qué se ejecutan</h2>
+  <Diagram chart={setup} />
+  <p>Un servidor propio imita lo que la aplicación usa de Supabase (Auth y Storage). La base de datos se recrea con las migraciones y la semilla reales, y nunca se toca producción.</p>
+  <details>
+    <summary>Limitación que hay que decir</summary>
+    <p>No se prueba Supabase real: correo de confirmación, OAuth y permisos del bucket se comprueban a mano.</p>
+  </details>
+
+  <h2>El fallo que encontraron</h2>
+  <p>Tras «Devolver al solicitante», la acción funcionaba pero la pantalla mostraba «No encontrado o no tienes acceso»: la liquidación volvía a edición y el responsable ya no podía leerla. Las pruebas unitarias no lo veían. Ahora la aplicación vuelve al listado.</p>
+</Base>
