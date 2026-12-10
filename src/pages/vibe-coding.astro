@@ -1,4 +1,6 @@
 ---
+import Card from '../components/Card.astro';
+import Cards from '../components/Cards.astro';
 import Base from '../layouts/Base.astro';
 import chat from '../data/chat.json';
 
@@ -14,12 +16,12 @@ const skills = [
 ---
 
 <Base title="Vibe coding" lead="Primero se acordaron las reglas conversando; después Claude Code implementó fase a fase con esas reglas en el repositorio.">
-  <div class="cards">
-    <div class="card"><b>1. Conversación</b><br />Preguntas y decisiones en Claude.</div>
-    <div class="card"><b>2. Kit</b><br />CLAUDE.md, dominio, skills, hook y prompts.</div>
-    <div class="card"><b>3. Plan</b><br />Claude Code en modo plan.</div>
-    <div class="card"><b>4. Fases</b><br />Rama, pruebas y pull request por fase.</div>
-  </div>
+  <Cards>
+    <Card><b>1. Conversación</b><br />Preguntas y decisiones en Claude.</Card>
+    <Card><b>2. Kit</b><br />CLAUDE.md, dominio, skills, hook y prompts.</Card>
+    <Card><b>3. Plan</b><br />Claude Code en modo plan.</Card>
+    <Card><b>4. Fases</b><br />Rama, pruebas y pull request por fase.</Card>
+  </Cards>
 
   <h2>Ficheros de instrucciones</h2>
   <ul>
@@ -41,7 +43,7 @@ const skills = [
   {chat.map((turn, i) => (
     <details open={i === 0}>
       <summary>{i + 1}. {turn.title}</summary>
-      <div class="prompt">{turn.prompt}</div>
+      <div class="my-2 rounded border-l-4 border-l-accent bg-subtle px-4 py-3 text-sm whitespace-pre-wrap">{turn.prompt}</div>
       <p><b>Respuesta:</b> {turn.answer}</p>
     </details>
   ))}
@@ -53,5 +55,7 @@ const skills = [
     <tr><td>La revisión manual vio que se podía liquidar un importe distinto.</td><td>Los documentos deben cuadrar exactamente (decisión 0017).</td></tr>
     <tr><td>Las E2E vieron un «sin acceso» tras una acción correcta.</td><td>La aplicación vuelve al listado.</td></tr>
     <tr><td>El plan dejaba opcional el número de documento.</td><td>Se pidió obligatorio.</td></tr>
+    <tr><td>Antes de entregar había código repetido y pruebas que no comprobaban lo que decían.</td><td>Revisión completa: componentes compartidos, pruebas corregidas y despliegue optimizado.</td></tr>
+    <tr><td>La imagen Docker nueva no arrancaba.</td><td>Ejecutarla antes de publicar lo mostró: faltaban los <code>tsconfig</code> al generar el cliente de Prisma.</td></tr>
   </table>
 </Base>

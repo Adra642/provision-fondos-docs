@@ -1,7 +1,11 @@
 ---
+import Card from '../components/Card.astro';
+import Cards from '../components/Cards.astro';
 import Base from '../layouts/Base.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const review = [
+  ['solicitudes', 'Proceso de solicitud', 'Del anticipo pedido al dinero entregado.'],
+  ['liquidaciones', 'Proceso de liquidación', 'Documentos, aprobaciones y cierre contable.'],
   ['autenticacion', 'Autenticación y permisos', 'Quién eres, qué puedes ver y qué puedes hacer.'],
   ['estados', 'Máquinas de estado', 'Una tabla decide botones y permisos.'],
   ['router', 'Router SPA', 'Navegación sin recargas, hecha a mano.'],
@@ -9,18 +13,18 @@ const review = [
 ---
 
 <Base title="Provisión de fondos" lead="Anticipos de gastos: se solicitan, se aprueban, se entregan y se liquidan con control de presupuesto y asientos contables.">
-  <p>
-    <a href="https://provision-fondos.vercel.app">Aplicación</a> ·
-    <a href="https://provision-fondos-api.onrender.com/docs">API (Swagger)</a> ·
+  <p class="flex flex-wrap gap-x-5">
+    <a href="https://provision-fondos.vercel.app">Aplicación</a>
+    <a href="https://provision-fondos-api.onrender.com/docs">API (Swagger)</a>
     <a href="https://github.com/Adra642/provision-fondos">Código</a>
   </p>
 
-  <h2>Partes del código a revisar</h2>
-  <div class="cards">
+  <h2>Procesos y código a revisar</h2>
+  <Cards>
     {review.map(([path, name, text]) => (
-      <a class="card" href={`${base}/${path}/`}><b>{name}</b><br />{text}</a>
+      <Card href={`${base}/${path}/`}><b>{name}</b><br />{text}</Card>
     ))}
-  </div>
+  </Cards>
 
   <h2>Orden de la exposición</h2>
   <ol>
@@ -28,6 +32,6 @@ const review = [
     <li>Local y pruebas: <a href={`${base}/pruebas-unitarias/`}>unitarias</a> y <a href={`${base}/pruebas-e2e/`}>E2E</a>.</li>
     <li><a href={`${base}/arquitectura/`}>Stack y arquitectura</a>.</li>
     <li><a href={`${base}/vibe-coding/`}>Vibe coding y prompts</a>.</li>
-    <li>Deep-dive: las tres partes de arriba.</li>
+    <li>Deep-dive: autenticación, máquinas de estado y router.</li>
   </ol>
 </Base>

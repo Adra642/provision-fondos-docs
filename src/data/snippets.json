@@ -7,7 +7,7 @@
       15,
       16
     ],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/auth/supabase-token.verifier.ts#L11-L35"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/auth/supabase-token.verifier.ts#L11-L35"
   },
   "guards": {
     "file": "apps/api/src/auth/auth.guards.ts",
@@ -17,7 +17,7 @@
       14,
       16
     ],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/auth/auth.guards.ts#L50-L70"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/auth/auth.guards.ts#L50-L70"
   },
   "roles": {
     "file": "apps/api/src/auth/roles.service.ts",
@@ -27,7 +27,7 @@
       9,
       12
     ],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/auth/roles.service.ts#L27-L40"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/auth/roles.service.ts#L27-L40"
   },
   "scope": {
     "file": "apps/api/src/auth/read-scope.policy.ts",
@@ -38,13 +38,149 @@
       17,
       36
     ],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/auth/read-scope.policy.ts#L25-L71"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/auth/read-scope.policy.ts#L25-L71"
+  },
+  "reqCreate": {
+    "file": "apps/api/src/modules/requests/requests.service.ts",
+    "code": "async create(user: CurrentUser, input: RequestInput): Promise<RequestDetail> {\n  if (user.departmentId === null) throw new ForbiddenException('No department');\n  const department = await this.repository.departmentWithManager(user.departmentId);\n  if (!department?.managerId) {\n    throw new UnprocessableEntityException('Your department has no manager yet');\n  }\n  await this.assertRules(user.departmentId, input);\n  const today = todayInMadrid(this.clock.now());\n  const row = await this.repository.runInTransaction((tx) =>\n    tx.create({\n      title: input.title,\n      description: input.description,\n      amount: input.amount,\n      requesterId: user.personId,\n      breakdownId: input.breakdownId,\n      lineId: input.lineId,\n      neededDate: new Date(input.neededDate),\n      spendDays: input.spendDays,\n      requestDate: today,\n    }),\n  );\n  return this.toDetail(row, user);\n}",
+    "marked": [
+      4,
+      7,
+      9
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/requests/requests.service.ts#L92-L114"
+  },
+  "reqCreateTx": {
+    "file": "apps/api/src/modules/requests/requests.repository.ts",
+    "code": "async create(data: Prisma.FundsRequestUncheckedCreateInput): Promise<RequestRow> {\n  const row = await this.db.fundsRequest.create({ data, include: requestInclude });\n  await this.addHistory(row.id, null, RequestStatus.Editing, data.requesterId);\n  return row;\n}",
+    "marked": [
+      3
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/requests/requests.repository.ts#L66-L70"
   },
   "requestTable": {
     "file": "apps/api/src/modules/requests/request-transitions.ts",
     "code": "export const REQUEST_TRANSITIONS: readonly Transition[] = [\n  { action: RequestAction.Edit, from: [Editing, Observed], to: Editing, actor: 'REQUESTER' },\n  { action: RequestAction.Approve, from: [Editing, Observed], to: Approved, actor: 'AREA_MANAGER' },\n  { action: RequestAction.Observe, from: [Editing, Observed], to: Observed, actor: 'AREA_MANAGER' },\n  { action: RequestAction.Reject, from: [Editing, Observed], to: Rejected, actor: 'AREA_MANAGER' },\n  { action: RequestAction.Cancel, from: [Editing, Observed], to: Cancelled, actor: 'REQUESTER' },\n  { action: RequestAction.Authorize, from: [Approved], to: Authorized, actor: 'CONTROL' },\n  { action: RequestAction.Deliver, from: [Authorized], to: Delivered, actor: 'TREASURY' },\n];",
     "marked": [],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/modules/requests/request-transitions.ts#L21-L29"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/requests/request-transitions.ts#L20-L28"
+  },
+  "actors": {
+    "file": "apps/api/src/common/workflow/actors.ts",
+    "code": "export function isActor(actor: Actor, user: Person, record: Ownership): boolean {\n  switch (actor) {\n    case 'REQUESTER':\n      return user.personId === record.requesterId && user.roles.includes(Role.General);\n    case 'AREA_MANAGER':\n      return (\n        user.roles.includes(Role.AreaManager) &&\n        user.managedDepartmentId !== null &&\n        user.managedDepartmentId === record.requesterDepartmentId\n      );\n    case 'CONTROL':\n      return user.roles.includes(Role.Control);\n    case 'TREASURY':\n      return user.roles.includes(Role.Treasury);\n  }\n}",
+    "marked": [],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/common/workflow/actors.ts#L20-L35"
+  },
+  "run": {
+    "file": "apps/api/src/modules/requests/requests.service.ts",
+    "code": "private async run(\n  user: CurrentUser,\n  id: number,\n  action: RequestAction,\n  apply: (tx: RequestsTx, row: RequestRow, now: Date) => Promise<RequestStatus | null>,\n): Promise<void> {\n  // The table has one entry per action.\n  const transition = transitionFor(action) as NonNullable<ReturnType<typeof transitionFor>>;\n  const now = this.clock.now();\n  await this.repository.runInTransaction(async (tx) => {\n    const locked = await tx.lock(id, readScopeFor(user));\n    if (!locked?.visible) throw new NotFoundException('Request not found');\n    const { row } = locked;\n    const facts = {\n      status: row.status,\n      requesterId: row.requesterId,\n      requesterDepartmentId: row.requester.departmentId,\n    };\n    if (!isActor(transition.actor, user, facts))\n      throw new ForbiddenException('Not allowed to do this');\n    if (!canMoveFrom(transition, row.status)) {\n      throw new ConflictException(`Cannot ${action} a request in status ${row.status}`);\n    }\n    const newStatus = await apply(tx, row, now);\n    if (newStatus === null) return;\n    await tx.update(id, { status: newStatus });\n    await tx.addHistory(id, row.status, newStatus, user.personId);\n  });\n}",
+    "marked": [
+      10,
+      11,
+      19,
+      21,
+      27
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/requests/requests.service.ts#L218-L246"
+  },
+  "reqPerform": {
+    "file": "apps/api/src/modules/requests/requests.service.ts",
+    "code": "await this.run(user, id, action, async (tx, row, now) => {\n  switch (action) {\n    case Action.Approve:\n      await tx.update(id, { approverId: user.personId, approvedAt: now });\n      return RequestStatus.Approved;\n    case Action.Observe:\n      if (!observation) throw new UnprocessableEntityException('Observation is required');\n      await tx.addObservation(id, user.personId, observation);\n      return RequestStatus.Observed;\n    case Action.Reject:\n      return RequestStatus.Rejected;\n    case Action.Cancel:\n      return RequestStatus.Cancelled;\n    case Action.Authorize:\n      await this.authorize(tx, row, user, now);\n      return RequestStatus.Authorized;\n    case Action.Deliver:\n      await this.deliver(tx, row, user, now);\n      return RequestStatus.Delivered;\n    default:\n      throw new UnprocessableEntityException('Unsupported action');\n  }\n});",
+    "marked": [
+      8,
+      15,
+      18
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/requests/requests.service.ts#L152-L174"
+  },
+  "budget": {
+    "file": "apps/api/src/modules/requests/budget-availability.policy.ts",
+    "code": "export class BudgetAvailabilityPolicy {\n  check(amount: Prisma.Decimal, lines: readonly BudgetLineAmounts[]): BudgetAvailability {\n    const available = lines.reduce(\n      (total, line) => total.add(availableOf(line)),\n      new Prisma.Decimal(0),\n    );\n    return { sufficient: available.greaterThanOrEqualTo(amount), available };\n  }\n}",
+    "marked": [
+      7
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/requests/budget-availability.policy.ts#L25-L33"
+  },
+  "reqAuthorize": {
+    "file": "apps/api/src/modules/requests/requests.service.ts",
+    "code": "private async authorize(\n  tx: RequestsTx,\n  row: RequestRow,\n  user: CurrentUser,\n  now: Date,\n): Promise<void> {\n  const departmentId = row.requester.departmentId;\n  if (departmentId === null)\n    throw new UnprocessableEntityException('Requester has no department');\n  const lines = await tx.budgetLines(currentPeriod(now), departmentId);\n  const result = this.budgetPolicy.check(row.amount, lines);\n  if (!result.sufficient) {\n    throw new UnprocessableEntityException({\n      message: 'Insufficient budget balance',\n      details: { available: result.available.toFixed(2), requested: row.amount.toFixed(2) },\n    });\n  }\n  await tx.update(row.id, { authorizerId: user.personId, authorizedAt: now });\n}",
+    "marked": [
+      11,
+      12
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/requests/requests.service.ts#L178-L196"
+  },
+  "deliver": {
+    "file": "apps/api/src/modules/requests/requests.service.ts",
+    "code": "private async deliver(\n  tx: RequestsTx,\n  row: RequestRow,\n  user: CurrentUser,\n  now: Date,\n): Promise<void> {\n  const extraDays = await tx.intParameter(ParameterKey.ExtraSettlementDays);\n  const delivery = todayInMadrid(now);\n  const maxSpend = addDays(delivery, row.spendDays);\n  await tx.update(row.id, {\n    payerId: user.personId,\n    paidAt: now,\n    deliveryDate: delivery,\n    maxSpendDate: maxSpend,\n    maxSettlementDate: addDays(maxSpend, extraDays),\n  });\n  await tx.createSettlement(row.id, row.requesterId);\n}",
+    "marked": [
+      15,
+      17
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/requests/requests.service.ts#L198-L215"
+  },
+  "openSettlement": {
+    "file": "apps/api/src/common/workflow/workflow-log.ts",
+    "code": "export async function openSettlement(\n  db: TxClient,\n  requestId: number,\n  creatorId: number,\n): Promise<number> {\n  const settlement = await db.settlement.create({ data: { requestId, creatorId } });\n  await addHistory(\n    db,\n    EntityType.Settlement,\n    settlement.id,\n    null,\n    SettlementStatus.Editing,\n    creatorId,\n  );\n  return settlement.id;\n}",
+    "marked": [
+      6
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/common/workflow/workflow-log.ts#L50-L65"
+  },
+  "runAction": {
+    "file": "apps/web/src/components/action.ts",
+    "code": "export function runAction<T>({ call, error, busy, lock = [], success, done }: Action<T>): void {\n  for (const control of lock) control.disabled = true;\n  if (busy) setBusy(busy, true);\n  showError(error, '');\n  call().then(\n    (result) => {\n      if (success) showToast(success);\n      done(result);\n    },\n    (failure: unknown) => {\n      showError(error, actionErrorText(failure));\n      if (busy) setBusy(busy, false);\n      for (const control of lock) control.disabled = false;\n    },\n  );\n}",
+    "marked": [
+      2,
+      3,
+      11
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/web/src/components/action.ts#L21-L36"
+  },
+  "lineBuild": {
+    "file": "apps/api/src/modules/settlements/settlements.service.ts",
+    "code": "private async buildLine(tx: SettlementsTx, input: SettlementLineInput): Promise<NewLine> {\n  const documentType = await tx.documentType(input.documentTypeId);\n  if (!documentType) throw new UnprocessableEntityException('Unknown document type');\n  const total = new Prisma.Decimal(input.totalAmount);\n  const vat = new Prisma.Decimal(input.vatAmount);\n  if (vat.greaterThan(total)) throw new UnprocessableEntityException('VAT exceeds the total');\n  if (!documentType.hasVat && vat.greaterThan(0)) {\n    throw new UnprocessableEntityException('This document type carries no VAT');\n  }\n  let expenseTypeId: number | null = null;\n  let defaultDescription: string | null = null;\n  if (!documentType.isRefund) {\n    if (!input.expenseTypeId) {\n      throw new UnprocessableEntityException('The expense type is required');\n    }\n    const expenseType = await tx.expenseType(input.expenseTypeId);\n    if (!expenseType?.active) throw new UnprocessableEntityException('Unknown expense type');\n    expenseTypeId = expenseType.id;\n    defaultDescription = expenseType.defaultDescription;\n  }\n  return {\n    documentTypeId: documentType.id,\n    documentNumber: input.documentNumber,\n    documentDate: new Date(input.documentDate),\n    totalAmount: total.toFixed(2),\n    vatAmount: vat.toFixed(2),\n    expenseTypeId,\n    description: input.description?.trim() || defaultDescription,\n  };\n}",
+    "marked": [
+      6,
+      7,
+      12
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/settlements/settlements.service.ts#L321-L350"
+  },
+  "receipt": {
+    "file": "apps/api/src/modules/settlements/settlements.service.ts",
+    "code": "async uploadReceipt(\n  user: CurrentUser,\n  id: number,\n  lineNumber: number,\n  file: ReceiptUpload | undefined,\n): Promise<SettlementDetail> {\n  if (!file) throw new UnprocessableEntityException('Send the receipt in the \"file\" field');\n  const mime = detectReceiptType(file.buffer);\n  if (!mime) throw new UnprocessableEntityException('Only PDF, JPG or PNG files are accepted');\n  const path = `liquidaciones/${id}/${lineNumber}-${randomUUID()}.${extensionFor(mime)}`;\n  let previous: string | null = null;\n  let uploaded = false;\n  try {\n    await this.repository.runInTransaction(async (tx) => {\n      const row = await this.lockEditable(tx, user, id);\n      const line = findLine(row, lineNumber);\n      if (line.status === LineStatus.Rejected) {\n        throw new ConflictException('A rejected document cannot change');\n      }\n      previous = line.receiptPath;\n      await this.storage.upload(path, file.buffer, mime);\n      uploaded = true;\n      await tx.setReceipt(id, lineNumber, path);\n    });\n  } catch (error) {\n    if (uploaded) await this.removeQuietly(path);\n    throw error;\n  }\n  if (previous) await this.removeQuietly(previous);\n  return this.get(user, id);\n}",
+    "marked": [
+      8,
+      15,
+      26,
+      29
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/settlements/settlements.service.ts#L209-L239"
+  },
+  "canEditLines": {
+    "file": "apps/api/src/modules/settlements/settlement-transitions.ts",
+    "code": "export function canEditLines(status: number, origin: ObservationOrigin | null): boolean {\n  return status === Editing || (status === Observed && origin === Area);\n}",
+    "marked": [],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/settlements/settlement-transitions.ts#L162-L164"
+  },
+  "submittable": {
+    "file": "apps/api/src/modules/settlements/settlements.service.ts",
+    "code": "private async assertSubmittable(tx: SettlementsTx, row: SettlementRow): Promise<void> {\n  if ((await tx.countActiveLines(row.id)) === 0) {\n    throw new UnprocessableEntityException('Add at least one document before submitting');\n  }\n  await assertWithinLimit(tx, figuresOfLines(row.lines, row.request.amount).difference);\n}",
+    "marked": [
+      2,
+      5
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/settlements/settlements.service.ts#L314-L319"
+  },
+  "setPerform": {
+    "file": "apps/api/src/modules/settlements/settlements.service.ts",
+    "code": "async perform(\n  user: CurrentUser,\n  id: number,\n  action: SettlementAction,\n  observation?: string,\n): Promise<SettlementDetail> {\n  if (action === 'authorize') throw new UnprocessableEntityException('Use the authorize route');\n  const now = this.clock.now();\n  await this.repository.runInTransaction(async (tx) => {\n    const { row, transition } = await this.lockForTransition(tx, user, id, action);\n    if (action === 'submit') await this.assertSubmittable(tx, row);\n    if (action === 'observe' && observation) {\n      await tx.addObservation(id, user.personId, observation);\n    }\n    const data: Prisma.SettlementUncheckedUpdateInput = {\n      status: transition.to,\n      observationOrigin: transition.setsOrigin ?? null,\n    };\n    if (action === 'approve') Object.assign(data, { approverId: user.personId, approvedAt: now });\n    if (action === 'revert') Object.assign(data, { approverId: null, approvedAt: null });\n    await tx.update(id, data);\n    await tx.addHistory(id, row.status, transition.to, user.personId);\n    if (transition.to === SettlementStatus.Rejected) {\n      await tx.createNext(row.requestId, row.creatorId);\n    }\n  });\n  return this.afterAction(user, id);\n}",
+    "marked": [
+      11,
+      13,
+      24
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/settlements/settlements.service.ts#L102-L129"
   },
   "settlementTable": {
     "file": "apps/api/src/modules/settlements/settlement-transitions.ts",
@@ -59,7 +195,7 @@
       57,
       64
     ],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/modules/settlements/settlement-transitions.ts#L33-L104"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/settlements/settlement-transitions.ts#L33-L104"
   },
   "resolve": {
     "file": "apps/api/src/modules/settlements/settlement-transitions.ts",
@@ -68,30 +204,62 @@
       7,
       9
     ],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/modules/settlements/settlement-transitions.ts#L166-L175"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/settlements/settlement-transitions.ts#L137-L146"
   },
-  "run": {
-    "file": "apps/api/src/modules/requests/requests.service.ts",
-    "code": "private async run(\n  user: CurrentUser,\n  id: number,\n  action: RequestAction,\n  apply: (tx: RequestsTx, row: RequestRow, now: Date) => Promise<RequestStatus | null>,\n): Promise<void> {\n  const transition = transitionFor(action);\n  if (!transition) throw new UnprocessableEntityException('Unknown action');\n  const now = this.clock.now();\n  await this.repository.runInTransaction(async (tx) => {\n    const locked = await tx.lock(id, readScopeFor(user));\n    if (!locked?.visible) throw new NotFoundException('Request not found');\n    const { row } = locked;\n    const facts = {\n      status: row.status,\n      requesterId: row.requesterId,\n      requesterDepartmentId: row.requester.departmentId,\n    };\n    if (!isActor(transition.actor, user, facts))\n      throw new ForbiddenException('Not allowed to do this');\n    if (!canMoveFrom(transition, row.status)) {\n      throw new ConflictException(`Cannot ${action} a request in status ${row.status}`);\n    }\n    const newStatus = await apply(tx, row, now);\n    if (newStatus === null) return;\n    await tx.update(id, { status: newStatus });\n    await tx.addHistory(id, row.status, newStatus, user.personId);\n  });\n}",
+  "rejectLine": {
+    "file": "apps/api/src/modules/settlements/settlements.service.ts",
+    "code": "async rejectLine(user: CurrentUser, id: number, lineNumber: number): Promise<SettlementDetail> {\n  await this.repository.runInTransaction(async (tx) => {\n    const row = await this.lockVisible(tx, user, id);\n    if (!isActor('CONTROL', user, factsOf(row))) throw new ForbiddenException('Not allowed');\n    if (row.status !== SettlementStatus.SentToControl) {\n      throw new ConflictException('Documents are rejected only while sent to Control');\n    }\n    const line = findLine(row, lineNumber);\n    if (line.status === LineStatus.Rejected) {\n      throw new ConflictException('The document is already rejected');\n    }\n    await tx.rejectLine(id, lineNumber);\n  });\n  return this.get(user, id);\n}",
     "marked": [
-      10,
-      11,
-      19,
-      21,
-      27
+      4,
+      5
     ],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/modules/requests/requests.service.ts#L218-L246"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/settlements/settlements.service.ts#L258-L272"
+  },
+  "setAuthorize": {
+    "file": "apps/api/src/modules/settlements/settlements.service.ts",
+    "code": "async authorize(\n  user: CurrentUser,\n  id: number,\n  input: SettlementAuthorizeInput,\n): Promise<SettlementDetail> {\n  const now = this.clock.now();\n  await this.repository.runInTransaction(async (tx) => {\n    const { row, transition } = await this.lockForTransition(tx, user, id, 'authorize');\n    await closeSettlement(tx, row, input, currentPeriod(now));\n    await tx.update(id, {\n      status: transition.to,\n      observationOrigin: null,\n      authorizerId: user.personId,\n      authorizedAt: now,\n    });\n    await tx.addHistory(id, row.status, transition.to, user.personId);\n  });\n  return this.afterAction(user, id);\n}",
+    "marked": [
+      7,
+      9
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/settlements/settlements.service.ts#L138-L156"
+  },
+  "close": {
+    "file": "apps/api/src/modules/settlements/closing/authorize.ts",
+    "code": "export async function closeSettlement(\n  tx: SettlementsTx,\n  row: SettlementRow,\n  input: SettlementAuthorizeInput,\n  period: number,\n): Promise<void> {\n  const departmentId = row.request.requester.departmentId;\n  if (departmentId === null) throw unprocessable('The requester has no department');\n  const active = row.lines.filter((line) => line.status === LineStatus.Active);\n  const expenses = active.filter((line) => !line.documentType.isRefund);\n  const refunds = active.filter((line) => line.documentType.isRefund);\n  const figures = figuresOfLines(active, row.request.amount);\n\n  const strategy = await assertWithinLimit(tx, figures.difference);\n\n  const targets = resolveTargets(row, expenses, input);\n  const charges = chargesByLine(expenses, targets);\n  for (const charge of charges) {\n    const key = { period, departmentId, breakdownId: charge.breakdownId, lineId: charge.lineId };\n    const budget = await tx.lockBudgetLine(period, departmentId, charge.breakdownId, charge.lineId);\n    if (!budget) throw unprocessable('The budget line is not in the department budget');\n    const available = availableOf(budget);\n    if (available.lessThan(charge.amount)) {\n      throw unprocessable('Insufficient budget balance', {\n        available: available.toFixed(2),\n        requested: charge.amount.toFixed(2),\n        breakdownId: charge.breakdownId,\n        lineId: charge.lineId,\n      });\n    }\n    await tx.addUsed(key, charge.amount);\n  }\n  for (const line of expenses) {\n    const target = targets.get(line.lineNumber);\n    if (!target) continue;\n    await tx.assignLine(row.id, line.lineNumber, {\n      period,\n      departmentId,\n      breakdownId: target.breakdownId,\n      lineId: target.lineId,\n    });\n  }\n\n  const accounts = {\n    advance: await tx.parameter(ParameterKey.AdvanceAccount),\n    personnel: await tx.parameter(ParameterKey.PersonnelAccount),\n    treasury: await tx.parameter(ParameterKey.TreasuryAccount),\n  };\n  const entries = buildClosingEntries({\n    requestAmount: row.request.amount,\n    difference: figures.difference,\n    strategy,\n    accounts,\n    expenses: expenses.map((line) => ({ account: accountOf(line), total: line.totalAmount })),\n    refunds: refunds.map((line) => line.totalAmount),\n  });\n  await tx.createEntries(row.id, entries);\n  if (strategy.type) {\n    await tx.createAdjustment(row.id, strategy.type, strategy.amount(figures.difference));\n  }\n}",
+    "marked": [
+      14,
+      20,
+      31,
+      57,
+      59
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/settlements/closing/authorize.ts#L34-L94"
+  },
+  "strategy": {
+    "file": "apps/api/src/modules/settlements/closing/adjustment.ts",
+    "code": "export function selectAdjustment(\n  difference: Prisma.Decimal,\n  limit: Prisma.Decimal,\n): AdjustmentStrategy | null {\n  if (difference.isZero()) return BalancedStrategy;\n  if (difference.abs().greaterThan(limit)) return null;\n  return difference.isNegative() ? PayrollDeductionStrategy : ReimbursementStrategy;\n}",
+    "marked": [],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/settlements/closing/adjustment.ts#L61-L68"
+  },
+  "entries": {
+    "file": "apps/api/src/modules/accounting/accounting-entries.ts",
+    "code": "export function buildClosingEntries(input: ClosingEntryInput): EntryDraft[] {\n  const entries: EntryDraft[] = [\n    { account: input.accounts.advance, debit: ZERO, credit: input.requestAmount },\n    ...input.expenses.map((expense) => ({\n      account: expense.account,\n      debit: expense.total,\n      credit: ZERO,\n    })),\n    ...input.refunds.map((amount) => ({\n      account: input.accounts.treasury,\n      debit: amount,\n      credit: ZERO,\n    })),\n  ];\n  const personnel = input.strategy.personnelEntry(input.difference, input.accounts.personnel);\n  if (personnel) entries.push(personnel);\n  assertBalanced(entries);\n  return entries;\n}",
+    "marked": [
+      17
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/accounting/accounting-entries.ts#L25-L43"
   },
   "render": {
     "file": "apps/web/src/router/router.ts",
-    "code": "const render = (rawPath: string, redirects = 0): void => {\n  const path = new URL(rawPath, window.location.origin).pathname;\n  const matched = match(path);\n  const context: RouteContext = {\n    path,\n    params: matched?.params ?? {},\n    navigate: (target, opts) => router.navigate(target, opts),\n  };\n  for (const guard of matched?.route.guards ?? []) {\n    const redirect = guard(context);\n    if (redirect !== null && redirect !== path) {\n      if (redirects >= MAX_REDIRECTS) break;\n      window.history.replaceState(null, '', redirect);\n      render(redirect, redirects + 1);\n      return;\n    }\n  }\n  cleanup?.();\n  options.container.replaceChildren();\n  const view = matched?.route.view ?? options.notFound;\n  cleanup = view(options.container, context);\n};",
+    "code": "const render = (rawPath: string, redirects = 0): void => {\n  const path = new URL(rawPath, window.location.origin).pathname;\n  const matched = match(path);\n  const context: RouteContext = {\n    path,\n    params: matched?.params ?? {},\n    navigate: (target, opts) => router.navigate(target, opts),\n  };\n  for (const guard of matched?.route.guards ?? []) {\n    const redirect = guard(context);\n    if (redirect !== null && redirect !== path) {\n      if (redirects >= MAX_REDIRECTS) break;\n      window.history.replaceState(null, '', redirect);\n      render(redirect, redirects + 1);\n      return;\n    }\n  }\n  cleanup?.();\n  options.container.replaceChildren();\n  const view = matched?.route.view ?? options.notFound;\n  cleanup = view(options.container, context);\n  options.onRender?.();\n};",
     "marked": [
       10,
       12,
       18,
       21
     ],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/web/src/router/router.ts#L76-L97"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/web/src/router/router.ts#L78-L100"
   },
   "compile": {
     "file": "apps/web/src/router/router.ts",
@@ -100,7 +268,7 @@
       6,
       13
     ],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/web/src/router/router.ts#L37-L50"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/web/src/router/router.ts#L39-L52"
   },
   "click": {
     "file": "apps/web/src/router/router.ts",
@@ -110,25 +278,26 @@
       10,
       11
     ],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/web/src/router/router.ts#L101-L112"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/web/src/router/router.ts#L104-L115"
   },
   "webGuards": {
     "file": "apps/web/src/router/guards.ts",
-    "code": "export function createGuards(getState: () => SessionState) {\n  const authenticated: Guard = () => {\n    const state = getState();\n    if (state.status === 'anonymous') return '/login';\n    if (state.status === 'error') return '/error';\n    if (state.status !== 'ready') return null;\n    const home = homeFor(state);\n    return home === '/' ? null : home;\n  };\n\n  const guestOnly: Guard = () => {\n    const state = getState();\n    return state.status === 'ready' ? homeFor(state) : null;\n  };\n\n  /** For screens that only make sense in one account state ('/pendiente', '/inactiva'). */\n  const onlyAt =\n    (path: '/pendiente' | '/inactiva'): Guard =>\n    () => {\n      const state = getState();\n      if (state.status === 'anonymous') return '/login';\n      if (state.status !== 'ready') return null;\n      const home = homeFor(state);\n      return home === path ? null : home;\n    };\n\n  const hasRole =\n    (...roles: Role[]): Guard =>\n    (context) => {\n      const redirect = authenticated(context);\n      if (redirect) return redirect;\n      const state = getState();\n      if (state.status !== 'ready') return null;\n      return roles.some((role) => state.me.roles.includes(role)) ? null : '/sin-acceso';\n    };\n\n  return {\n    authenticated,\n    guestOnly,\n    pendingOnly: onlyAt('/pendiente'),\n    inactiveOnly: onlyAt('/inactiva'),\n    hasRole,\n  };\n}",
+    "code": "export function createGuards(getState: () => SessionState) {\n  const authenticated: Guard = () => {\n    const state = getState();\n    if (state.status === 'anonymous') return '/login';\n    if (state.status === 'error') return '/error';\n    if (state.status !== 'ready') return null;\n    const home = homeFor(state);\n    return home === '/' ? null : home;\n  };\n\n  const guestOnly: Guard = () => {\n    const state = getState();\n    if (state.status === 'error') return '/error';\n    return state.status === 'ready' ? homeFor(state) : null;\n  };\n\n  /** For screens that only make sense in one account state ('/pendiente', '/inactiva'). */\n  const onlyAt =\n    (path: '/pendiente' | '/inactiva'): Guard =>\n    () => {\n      const state = getState();\n      if (state.status === 'anonymous') return '/login';\n      if (state.status !== 'ready') return null;\n      const home = homeFor(state);\n      return home === path ? null : home;\n    };\n\n  const hasRole =\n    (...roles: Role[]): Guard =>\n    (context) => {\n      const redirect = authenticated(context);\n      if (redirect) return redirect;\n      const state = getState();\n      if (state.status !== 'ready') return null;\n      return roles.some((role) => state.me.roles.includes(role)) ? null : '/sin-acceso';\n    };\n\n  /** Goes after `hasRole`: turns away people settlements never concern. */\n  const withSettlements: Guard = () => {\n    const state = getState();\n    return state.status === 'ready' && !state.me.hasSettlements ? '/sin-acceso' : null;\n  };\n\n  return {\n    withSettlements,\n    authenticated,\n    guestOnly,\n    pendingOnly: onlyAt('/pendiente'),\n    inactiveOnly: onlyAt('/inactiva'),\n    hasRole,\n  };\n}",
     "marked": [
       4,
-      21,
-      34
+      22,
+      35,
+      41
     ],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/web/src/router/guards.ts#L17-L60"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/web/src/router/guards.ts#L17-L68"
   },
   "routes": {
     "file": "apps/web/src/app.ts",
-    "code": "  path: '/solicitudes',\n  view: requestListView(api, { inbox: false, canCreate: () => hasRole(Role.General) }),\n  guards: [guards.hasRole(...BUSINESS_ROLES)],\n},",
+    "code": "  path: '/solicitudes',\n  view: requestListView(api, () => hasRole(Role.General)),\n  guards: [guards.hasRole(...BUSINESS_ROLES)],\n},",
     "marked": [
       3
     ],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/web/src/app.ts#L80-L83"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/web/src/app.ts#L87-L90"
   },
   "refresh": {
     "file": "apps/web/src/app.ts",
@@ -136,56 +305,64 @@
     "marked": [
       5
     ],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/web/src/app.ts#L153-L159"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/web/src/app.ts#L176-L182"
   },
   "testTable": {
     "file": "apps/api/src/modules/requests/request-transitions.spec.ts",
     "code": "describe('request transition table', () => {\n  const valid: [RequestAction, number[], RequestStatus][] = [\n    [RequestAction.Edit, [0, 3], RequestStatus.Editing],\n    [RequestAction.Approve, [0, 3], RequestStatus.Approved],\n    [RequestAction.Observe, [0, 3], RequestStatus.Observed],\n    [RequestAction.Reject, [0, 3], RequestStatus.Rejected],\n    [RequestAction.Cancel, [0, 3], RequestStatus.Cancelled],\n    [RequestAction.Authorize, [1], RequestStatus.Authorized],\n    [RequestAction.Deliver, [5], RequestStatus.Delivered],\n  ];\n\n  it.each(valid)('%s is allowed only from %j and leads to %i', (action, sources, target) => {\n    const transition = transitionFor(action);\n    if (!transition) throw new Error(`missing transition ${action}`);\n    expect(transition.to).toBe(target);\n    for (const status of ALL_STATUSES) {\n      expect(canMoveFrom(transition, status)).toBe(sources.includes(status));\n    }\n  });\n\n  it('never leaves a final status', () => {\n    for (const entry of REQUEST_TRANSITIONS) {\n      for (const status of FINAL) expect(canMoveFrom(entry, status)).toBe(false);\n    }\n  });\n\n  it('has exactly one entry per action', () => {\n    const actions = REQUEST_TRANSITIONS.map((entry) => entry.action);\n    expect(new Set(actions).size).toBe(actions.length);\n  });\n});",
     "marked": [],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/modules/requests/request-transitions.spec.ts#L21-L51"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/requests/request-transitions.spec.ts#L21-L51"
   },
   "testRoles": {
     "file": "apps/api/src/auth/roles.service.spec.ts",
     "code": "it('does not make an admin a General user, so they cannot create requests', () => {\n  expect(service.resolve({ ...base, isAdmin: true })).toEqual([Role.Admin]);\n});",
     "marked": [],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/src/auth/roles.service.spec.ts#L38-L40"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/auth/roles.service.spec.ts#L38-L40"
   },
   "testRouter": {
     "file": "apps/web/src/router/router.test.ts",
     "code": "it('intercepts same-origin link clicks but not external or modified ones', () => {\n  start([\n    { path: '/', view: page('home') },\n    { path: '/solicitudes', view: page('list') },\n  ]);\n  const link = document.createElement('a');\n  link.href = '/solicitudes';\n  document.body.append(link);\n  link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));\n  expect(container.textContent).toBe('list:{}');\n\n  router.navigate('/');\n  const modified = new MouseEvent('click', {\n    bubbles: true,\n    cancelable: true,\n    button: 0,\n    ctrlKey: true,\n  });\n  link.dispatchEvent(modified);\n  expect(modified.defaultPrevented).toBe(false);\n\n  const external = document.createElement('a');\n  external.href = 'https://example.com/x';\n  document.body.append(external);\n  const externalClick = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });\n  external.dispatchEvent(externalClick);\n  expect(externalClick.defaultPrevented).toBe(false);\n});",
     "marked": [],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/web/src/router/router.test.ts#L77-L104"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/web/src/router/router.test.ts#L80-L107"
   },
   "testToken": {
     "file": "apps/api/test/auth.spec.ts",
     "code": "it('ignores role claims inside the token', async () => {\n  const token = await sign({\n    sub: subFor('usuario@fondos.test'),\n    email: 'usuario@fondos.test',\n    extra: { role: 'admin', app_metadata: { roles: ['ADMIN'] } },\n  });\n  const response = await get('/me', token);\n  expect(response.body.roles).toEqual([Role.General]);\n});",
     "marked": [],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/apps/api/test/auth.spec.ts#L149-L157"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/test/auth.spec.ts#L130-L138"
+  },
+  "testDenied": {
+    "file": "apps/api/test/requests.spec.ts",
+    "code": "it('answers 403 when the caller is not the actor of the transition', async () => {\n  const id = await create();\n  expect((await act(People.user, id, 'approve')).status).toBe(403);\n  const visibleToControl = await create();\n  await act(People.manager, visibleToControl, 'approve');\n  expect((await act(People.control, visibleToControl, 'approve')).status).toBe(403);\n  expect((await act(People.control, id, 'approve')).status).toBe(404);\n  expect((await act(People.manager, id, 'authorize')).status).toBe(403);\n  expect((await act(People.treasury, visibleToControl, 'authorize')).status).toBe(403);\n  expect((await act(People.manager, id, 'cancel')).status).toBe(403);\n  expect(await status(id)).toBe(RequestStatus.Editing);\n});",
+    "marked": [
+      3,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/test/requests.spec.ts#L158-L169"
   },
   "e2eFlow": {
     "file": "e2e/happy-path.spec.ts",
-    "code": "const manager = await as(USERS.manager);\nawait manager.goto('/bandeja');\nawait tableRow(manager, title).getByRole('link').click();\nawait button(manager, 'Aprobar').click();\nawait expect(fact(manager, 'Estado')).toHaveText('Aprobada');\n\nconst control = await as(USERS.control);\nawait control.goto(requestPath);\nawait button(control, 'Autorizar').click();\nawait expect(fact(control, 'Estado')).toHaveText('Autorizada');\n\nconst treasury = await as(USERS.treasury);\nawait treasury.goto(requestPath);\nawait button(treasury, 'Entregar fondos').click();\nawait expect(fact(treasury, 'Estado')).toHaveText('Entregada');",
+    "code": "const manager = await as(USERS.manager);\nawait manager.goto('/bandeja');\nawait tableRow(manager, title).getByRole('link').click();\nawait button(manager, 'Aprobar').click();\nawait expect(fact(manager, 'Estado')).toHaveText('Aprobada');\n\nconst control = await as(USERS.control);\nawait control.goto(requestPath);\nawait confirmed(control, 'Autorizar');\nawait expect(fact(control, 'Estado')).toHaveText('Autorizada');\n\nconst treasury = await as(USERS.treasury);\nawait treasury.goto(requestPath);\nawait confirmed(treasury, 'Entregar fondos');\nawait expect(fact(treasury, 'Estado')).toHaveText('Entregada');",
     "marked": [],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/e2e/happy-path.spec.ts#L23-L37"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/e2e/happy-path.spec.ts#L33-L47"
   },
   "e2eActor": {
     "file": "e2e/support.ts",
     "code": "/** `as(email)` gives a signed-in page in its own browser context, one per person. */\nexport const test = base.extend<{ as: (email: string) => Promise<Page> }>({\n  as: async ({ browser }, use) => {\n    const pages = new Map<string, Page>();\n    await use(async (email) => {\n      const existing = pages.get(email);\n      if (existing) return existing;\n      const page = await signedInPage(browser, email);\n      pages.set(email, page);\n      return page;\n    });\n    for (const page of pages.values()) await page.context().close();\n  },\n});",
     "marked": [],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/e2e/support.ts#L38-L51"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/e2e/support.ts#L38-L51"
   },
   "e2eDenied": {
     "file": "e2e/access-denied.spec.ts",
-    "code": "test('the API refuses what the interface hides', async () => {\n  const { id } = await createRequest();\n\n  expect((await fetch(`${API_URL}/requests`)).status).toBe(401);\n  expect((await callApi(USERS.requester, 'GET', '/users')).status).toBe(403);\n  expect((await callApi(USERS.requester, 'POST', `/requests/${id}/approve`)).status).toBe(403);\n  expect((await callApi(USERS.manager, 'POST', '/requests', {})).status).toBe(403);\n  expect((await callApi(USERS.treasury, 'POST', `/requests/${id}/authorize`)).status).toBe(403);\n  // Out of scope is answered as missing, so ids reveal nothing.\n  expect((await callApi(USERS.treasury, 'POST', `/requests/${id}/deliver`)).status).toBe(404);\n  // Right role and scope, wrong state: the second approval conflicts.\n  expect((await callApi(USERS.manager, 'POST', `/requests/${id}/approve`)).status).toBe(200);\n  expect((await callApi(USERS.manager, 'POST', `/requests/${id}/approve`)).status).toBe(409);\n});",
+    "code": "test(\"another person's request is not readable\", async ({ as }) => {\n  const { id } = await createRequest();\n  const other = await as(USERS.otherRequester);\n  await other.goto(`/solicitudes/${id}`);\n  await expect(other.getByText('No encontrado o no tienes acceso.')).toBeVisible();\n  await expect(button(other, 'Anular')).toHaveCount(0);\n});",
     "marked": [
-      4,
       5,
-      6,
-      7,
-      8,
-      10,
-      13
+      6
     ],
-    "url": "https://github.com/Adra642/provision-fondos/blob/27eeb7bdd84f1a3ade09bb31b5a6afd186f88c64/e2e/access-denied.spec.ts#L19-L32"
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/e2e/access-denied.spec.ts#L11-L17"
   }
 }

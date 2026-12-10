@@ -1,4 +1,6 @@
 ---
+import Card from '../components/Card.astro';
+import Cards from '../components/Cards.astro';
 import Base from '../layouts/Base.astro';
 import Snippet from '../components/Snippet.astro';
 import tests from '../data/tests.json';
@@ -17,9 +19,9 @@ const total = sum(() => true);
 ---
 
 <Base title="Pruebas unitarias y de integración" lead={`${total} pruebas con Vitest: ${total - sum(integration)} unitarias y ${sum(integration)} de integración contra PostgreSQL real.`}>
-  <div class="cards">
-    {groups.map(([name, count]) => <div class="card"><strong>{count}</strong>{name}</div>)}
-  </div>
+  <Cards>
+    {groups.map(([name, count]) => <Card value={count}>{name}</Card>)}
+  </Cards>
   <p><code>podman compose up -d</code> y después <code>bun run test</code>.</p>
 
   <h2>Qué cubren</h2>

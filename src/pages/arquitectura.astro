@@ -10,7 +10,7 @@ const system = `flowchart LR
 ---
 
 <Base title="Arquitectura" lead="Una SPA sin framework, una API que decide todo y Supabase solo para identidad, datos y archivos.">
-  <Diagram chart={system} />
+  <Diagram chart={system} label="Arquitectura del sistema" />
 
   <h2>Stack y por qué</h2>
   <table>
@@ -29,6 +29,20 @@ const system = `flowchart LR
     <tr><td><code>apps/api</code></td><td>controladores finos; reglas en servicios y dominio; repositorios sobre Prisma</td></tr>
     <tr><td><code>packages/shared</code></td><td>esquemas Zod, enumerados y tipos</td></tr>
     <tr><td><code>e2e</code></td><td>Playwright</td></tr>
+  </table>
+
+  <h2>Despliegue</h2>
+  <ul>
+    <li>La web en Vercel y la API en Render, desde <code>main</code>.</li>
+    <li>La CI revisa estilo, tipos, pruebas, build, E2E e imagen Docker; Render solo despliega si pasa.</li>
+    <li>Imagen en etapas, sin usuario <code>root</code>: de 1,15 GB a 578 MB (decisión 0024).</li>
+  </ul>
+
+  <h2>Reutilización</h2>
+  <table>
+    <tr><td><code>packages/shared</code></td><td>esquemas construidos a partir de piezas y enumerados comunes</td></tr>
+    <tr><td><code>apps/api/src/common/workflow</code></td><td>historial, observaciones y actores para solicitudes y liquidaciones</td></tr>
+    <tr><td><code>apps/web/src/components</code></td><td>formularios, acciones, avisos y fichas que comparten todas las vistas</td></tr>
   </table>
 
   <h2>Patrones usados, solo donde resuelven algo</h2>

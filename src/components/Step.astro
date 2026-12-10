@@ -1,0 +1,19 @@
+---
+/** One numbered step of a process: who acts, what happens and the code that does it. */
+interface Props {
+  n: number;
+  title: string;
+  actor: string;
+}
+
+const { n, title, actor } = Astro.props;
+---
+
+<section class="mt-10">
+  <div class="flex items-center gap-3">
+    <span class="grid size-9 shrink-0 place-items-center rounded-full bg-accent font-semibold text-on-accent">{n}</span>
+    <h3 class="!m-0">{title}</h3>
+    <span class="ml-auto rounded bg-subtle px-2 py-0.5 text-xs font-medium whitespace-nowrap">{actor}</span>
+  </div>
+  <slot />
+</section>

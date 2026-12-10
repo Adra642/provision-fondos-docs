@@ -1,12 +1,48 @@
 ---
 interface Props {
   chart: string;
+  /** What the diagram shows, for screen readers. */
+  label: string;
 }
 ---
 
-<pre class="mermaid">{Astro.props.chart}</pre>
+<figure class="my-4 overflow-x-auto rounded-xl border bg-surface p-4 shadow-sm" aria-label={Astro.props.label}>
+  <pre class="mermaid flex min-h-40 justify-center" data-chart={Astro.props.chart}></pre>
+</figure>
 
 <script>
   import mermaid from 'mermaid';
-  mermaid.initialize({ startOnLoad: true, theme: 'neutral', fontSize: 18 });
+
+  /** Draws every diagram of the page with the colors of the current theme. */
+  async function draw() {
+    const nodes = [...document.querySelectorAll<HTMLElement>('pre.mermaid')];
+    if (nodes.length === 0) return;
+    const style = getComputedStyle(document.documentElement);
+    const color = (name: string) => style.getPropertyValue(`--color-${name}`).trim();
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'base',
+      themeVariables: {
+        darkMode: document.documentElement.classList.contains('dark'),
+        fontSize: '16px',
+        background: color('surface'),
+        primaryColor: color('subtle'),
+        primaryTextColor: color('fg'),
+        primaryBorderColor: color('accent'),
+        lineColor: color('muted'),
+        textColor: color('fg'),
+        secondaryColor: color('canvas'),
+        tertiaryColor: color('surface'),
+        edgeLabelBackground: color('surface'),
+      },
+    });
+    for (const node of nodes) {
+      node.removeAttribute('data-processed');
+      node.textContent = node.dataset.chart ?? '';
+    }
+    await mermaid.run({ nodes });
+  }
+
+  document.addEventListener('astro:page-load', draw);
+  document.addEventListener('themechange', draw);
 </script>

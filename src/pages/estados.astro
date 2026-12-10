@@ -1,42 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
-import Diagram from '../components/Diagram.astro';
 import Snippet from '../components/Snippet.astro';
 
-const request = `stateDiagram-v2
-  state "En edición" as Edicion
-  [*] --> Edicion
-  Edicion --> Aprobada: responsable
-  Edicion --> Observada: responsable
-  Observada --> Edicion: solicitante edita
-  Observada --> Aprobada: responsable
-  Edicion --> Rechazada: responsable
-  Observada --> Rechazada: responsable
-  Edicion --> Anulada: solicitante
-  Observada --> Anulada: solicitante
-  Aprobada --> Autorizada: Control
-  Autorizada --> Entregada: Pagaduría`;
-
-const settlement = `stateDiagram-v2
-  state "En edición" as Edicion
-  state "Pendiente de aprobación" as Pendiente
-  state "Observada por el área" as ObservadaArea
-  state "Enviada a Control" as Enviada
-  state "Observada por Control" as ObservadaControl
-  [*] --> Edicion
-  Edicion --> Pendiente: solicitante envía
-  Pendiente --> Aprobada: responsable
-  Pendiente --> ObservadaArea: responsable
-  ObservadaArea --> Pendiente: solicitante envía
-  ObservadaArea --> Edicion: solicitante edita
-  Aprobada --> Edicion: revierte
-  Aprobada --> Enviada: responsable envía
-  Enviada --> ObservadaControl: Control
-  ObservadaControl --> Enviada: reenvía
-  ObservadaControl --> Edicion: devuelve
-  Enviada --> Autorizada: Control
-  Pendiente --> Rechazada: responsable
-  Enviada --> Rechazada: Control`;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <Base title="Máquinas de estado" lead="Cada cambio de estado es una fila de una tabla: acción, desde dónde, hacia dónde y quién.">
@@ -44,14 +10,13 @@ const settlement = `stateDiagram-v2
   <p>Con condicionales repartidos, es fácil que la pantalla ofrezca algo que la API prohíbe, o al revés. Con una tabla hay una sola respuesta.</p>
 
   <h2>Solicitud</h2>
-  <Diagram chart={request} />
+  <p>El diagrama completo, paso a paso, está en <a href={`${base}/solicitudes/`}>Proceso de solicitud</a>.</p>
   <Snippet id="requestTable" />
   <Snippet id="run" />
   <p>La secuencia es siempre la misma: transacción, bloqueo de la fila, ámbito, actor, estado, cambio e historial.</p>
 
   <h2>Liquidación</h2>
-  <p>«Observada» significa dos cosas según quién observe, por eso el origen forma parte del estado de partida.</p>
-  <Diagram chart={settlement} />
+  <p>«Observada» significa dos cosas según quién observe, por eso el origen forma parte del estado de partida. Diagrama completo en <a href={`${base}/liquidaciones/`}>Proceso de liquidación</a>.</p>
   <Snippet id="resolve" />
   <details>
     <summary>La tabla completa de la liquidación</summary>
