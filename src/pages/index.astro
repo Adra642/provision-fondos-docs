@@ -14,6 +14,13 @@ const review = [
   ['estados', 'Máquinas de estado', 'Una tabla decide botones y permisos.'],
   ['router', 'Router SPA', 'Navegación sin recargas, hecha a mano.'],
 ];
+const accounts = [
+  ['Usuario General', 'usuario@fondos.test'],
+  ['Responsable de Comercial', 'comercial@fondos.test'],
+  ['Control de Gestión', 'control@fondos.test'],
+  ['Tesorería', 'tesoreria@fondos.test'],
+  ['Administrador', 'admin@fondos.test'],
+];
 const roles = [
   ['Usuario General', 'Persona activa con departamento, que no lo dirige ni es administradora. Pide anticipos y los justifica.'],
   ['Responsable de Área', 'Dirige un departamento. Aprueba, observa o rechaza lo de su equipo; no crea solicitudes.'],
@@ -58,6 +65,13 @@ const tabs: [string, string][] = [
     <a href="https://provision-fondos-api.onrender.com/docs">API (Swagger)</a>
     <a href="https://github.com/Adra642/provision-fondos">Código</a>
   </p>
+
+  <h2>Cuentas de prueba para la demo</h2>
+  <table>
+    <tr><th>Perfil</th><th>Usuario</th></tr>
+    {accounts.map(([role, email]) => <tr><td>{role}</td><td><code>{email}</code></td></tr>)}
+  </table>
+  <p>Contraseña de todas las cuentas: <b>la contraseña Seed</b>.</p>
 
   <h2>El problema que resuelve</h2>
   <p>Una persona necesita dinero antes de gastarlo (un viaje, una compra). La empresa tiene que saber <b>quién lo aprobó</b>, <b>si había presupuesto</b>, <b>en qué se gastó</b> y <b>cómo se contabiliza</b>. La aplicación cubre ese recorrido en dos procesos: la <a href={`${base}/solicitudes/`}>solicitud</a> del anticipo y su <a href={`${base}/liquidaciones/`}>liquidación</a>.</p>
@@ -172,13 +186,4 @@ const tabs: [string, string][] = [
       <Card href={`${base}/${path}/`}><b>{name}</b><br />{text}</Card>
     ))}
   </Cards>
-
-  <h2>Orden de la exposición</h2>
-  <ol>
-    <li>Demo en vivo: perfiles, un ciclo completo y un acceso denegado.</li>
-    <li>Local y pruebas: <a href={`${base}/pruebas-unitarias/`}>unitarias</a> y <a href={`${base}/pruebas-e2e/`}>E2E</a>.</li>
-    <li><a href={`${base}/arquitectura/`}>Stack y arquitectura</a>.</li>
-    <li><a href={`${base}/vibe-coding/`}>Vibe coding y prompts</a>.</li>
-    <li>Deep-dive: autenticación, máquinas de estado y router.</li>
-  </ol>
 </Base>
