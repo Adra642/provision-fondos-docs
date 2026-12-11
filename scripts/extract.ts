@@ -28,6 +28,9 @@ const definitions: Record<string, Definition> = {
   guards: { file: `${api}/auth/auth.guards.ts`, from: 'export class RolesGuard', to: '}', mark: ['!required || required.length === 0', 'Role.Pending', '!required.some'] },
   roles: { file: `${api}/auth/roles.service.ts`, from: 'resolve(facts: RoleFacts)', to: '  }', mark: ['PersonStatus.Active', '!facts.isAdmin', 'Role.Pending'] },
   scope: { file: `${api}/auth/read-scope.policy.ts`, from: 'export function readScopeFor', to: '}', mark: ['kind: \'requester\'', 'excludeStatuses', 'origin: ObservationOrigin.Control'] },
+  signUp: { file: `${web}/auth/auth.ts`, from: 'async signUp(email, password)', to: '    },', mark: ['client.auth.signUp', 'already_registered'] },
+  resolveUser: { file: `${api}/auth/auth.service.ts`, from: 'async resolveUser(', to: '  }', mark: ['linkByEmail', 'createPending', 'ConflictException'] },
+  updateParameter: { file: `${api}/modules/catalogs/catalogs.service.ts`, from: 'async updateParameter(', to: '  }', mark: ['isValidParameterValue', 'NotFoundException'] },
   // Funds request
   reqCreate: { file: `${api}/modules/requests/requests.service.ts`, from: 'async create(user: CurrentUser', to: '  }', mark: ['managerId', 'assertRules', 'runInTransaction'] },
   reqCreateTx: { file: `${api}/modules/requests/requests.repository.ts`, from: 'async create(data', to: '  }', mark: ['addHistory'] },
@@ -54,6 +57,13 @@ const definitions: Record<string, Definition> = {
   strategy: { file: `${api}/modules/settlements/closing/adjustment.ts`, from: 'export function selectAdjustment', to: '}' },
   entries: { file: `${api}/modules/accounting/accounting-entries.ts`, from: 'export function buildClosingEntries', to: '}', mark: ['assertBalanced'] },
   // Router
+  routeContext: { file: `${web}/router/router.ts`, from: 'export interface RouteContext', to: '}' },
+  viewTypes: { file: `${web}/router/router.ts`, from: 'export type ViewCleanup', to: 'export type Guard = (context: RouteContext) => string | null;' },
+  routeShape: { file: `${web}/router/router.ts`, from: 'export interface Route {', to: '}' },
+  routerApi: { file: `${web}/router/router.ts`, from: 'export interface Router {', to: '}' },
+  routerOptions: { file: `${web}/router/router.ts`, from: 'interface Options {', to: 'const MAX_REDIRECTS = 5;' },
+  match: { file: `${web}/router/router.ts`, from: 'const match = (path: string)', to: '  };', mark: ['entry.regex.exec', 'decodeURIComponent'] },
+  navigate: { file: `${web}/router/router.ts`, from: 'navigate(path, navOptions)', to: '    },', mark: ['replaceState', 'pushState', 'render(path)'] },
   render: { file: `${web}/router/router.ts`, from: 'const render = (rawPath: string', to: '  };', mark: ['guard(context)', 'MAX_REDIRECTS', 'cleanup?.()', 'cleanup = view('] },
   compile: { file: `${web}/router/router.ts`, from: 'function compile(pattern', to: '}', mark: ['startsWith(\':\')', 'new RegExp'] },
   click: { file: `${web}/router/router.ts`, from: 'const onClick = (event: MouseEvent)', to: '  };', mark: ['url.origin', 'event.preventDefault()', 'router.navigate('] },

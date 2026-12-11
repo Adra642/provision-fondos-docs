@@ -1,0 +1,37 @@
+---
+/** Tabs over the slotted panels: each panel is `<div id role="tabpanel">`, all but the first `hidden`. */
+interface Props {
+  /** Panel id and label, in display order. */
+  tabs: [string, string][];
+  label: string;
+}
+
+const { tabs, label } = Astro.props;
+---
+
+<div data-tabs>
+  <div role="tablist" aria-label={label} class="my-4 flex flex-wrap gap-1 border-b-2 pb-2">
+    {tabs.map(([id, name], i) => (
+      <button
+        type="button"
+        role="tab"
+        aria-controls={id}
+        aria-selected={i === 0 ? 'true' : 'false'}
+        class="rounded-lg px-3 py-1.5 text-sm font-semibold text-muted hover:bg-subtle aria-selected:bg-accent aria-selected:text-on-accent"
+      >{name}</button>
+    ))}
+  </div>
+  <slot />
+</div>
+
+<script>
+  // Delegated once: it keeps working after view transitions replace the page.
+  document.addEventListener('click', (event) => {
+    const tab = (event.target as Element).closest('[data-tabs] [role=tab]');
+    if (!tab) return;
+    for (const other of tab.closest('[data-tabs]')!.querySelectorAll('[role=tab]')) {
+      other.setAttribute('aria-selected', String(other === tab));
+      document.getElementById(other.getAttribute('aria-controls')!)!.hidden = other !== tab;
+    }
+  });
+</script>

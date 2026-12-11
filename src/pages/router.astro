@@ -1,61 +1,78 @@
 ---
-import Base from '../layouts/Base.astro';
-import Diagram from '../components/Diagram.astro';
+import Card from '../components/Card.astro';
+import Cards from '../components/Cards.astro';
 import Snippet from '../components/Snippet.astro';
-
-const flow = `flowchart TD
-  C["clic en enlace / navigate / atrás"] --> M["buscar la ruta"]
-  M --> G{"¿algún guard redirige?"}
-  G -->|sí| R["replaceState y volver a buscar"] --> M
-  G -->|no| L["limpiar la vista anterior"]
-  L --> V["pintar la nueva vista"]`;
+import Step from '../components/Step.astro';
+import Base from '../layouts/Base.astro';
+const source = 'https://github.com/Adra642/provision-fondos/blob/main/apps/web/src/router/router.ts';
+const roadmap = [
+  ['1. Los planos', 'Interfaces: el contrato de TypeScript sobre qué datos viajan.'],
+  ['2. El mapa', 'compile convierte las URL en expresiones regulares para extraer los id.'],
+  ['3. El motor', 'render aplica los guards y pinta la pantalla.'],
+  ['4. El tráfico', 'Intercepta los clics y el botón «atrás» sin recargar.'],
+];
 ---
 
-<Base title="Router SPA" lead="Unas 140 líneas sobre la History API: rutas con parámetros, guards, enlaces interceptados y limpieza de vistas.">
-  <h2>El problema</h2>
-  <p>El curso pide una SPA sin recargas y con enrutamiento propio, sin framework.</p>
-  <Diagram chart={flow} label="Qué hace el router en cada navegación" />
+<Base title="Router SPA nativo" lead="Cómo la aplicación cambia de pantalla y de URL sin recargar el navegador, con TypeScript sin framework y la History API.">
+  <p><a href={source} target="_blank" rel="noopener">Ver el código fuente en GitHub ↗</a></p>
 
-  <h2>1. De patrón a expresión regular</h2>
-  <p><code>/solicitudes/:id</code> captura el segmento y lo entrega como parámetro.</p>
-  <Snippet id="compile" />
+  <Cards>
+    {roadmap.map(([name, text]) => <Card><b>{name}</b><br /><span class="text-sm text-muted">{text}</span></Card>)}
+  </Cards>
 
-  <h2>2. Pintar</h2>
-  <p>Primero los guards; después se limpia la vista anterior y se pinta la nueva.</p>
-  <Snippet id="render" />
+  <h2>La analogía del hotel</h2>
+  <div class="my-4 rounded-r-xl border border-l-4 border-l-accent bg-surface px-5 py-2 shadow-sm">
+    <p>La aplicación es un <b>hotel</b> y el router, el <b>recepcionista</b> que te guía. Hay zonas restringidas.</p>
+    <ul>
+      <li><b>El guard es el vigilante:</b> en la puerta de la suite presidencial (<code>/admin</code>) comprueba quién eres. Sin sesión te manda a recepción (<code>/login</code>); con sesión pero sin ese perfil, a <code>/sin-acceso</code>.</li>
+      <li><b>El render es el servicio de habitaciones:</b> con el visto bueno, recoge la habitación anterior (<code>cleanup</code>) y abre la nueva.</li>
+      <li><b>Los eventos son las puertas automáticas:</b> no sales a la calle para volver a entrar (recargar); te mueves por dentro con la History API.</li>
+    </ul>
+  </div>
 
-  <h2>3. Interceptar enlaces</h2>
-  <p>Un solo listener en <code>document</code>. Se respetan Ctrl+clic, enlaces externos, <code>target</code> y descargas.</p>
-  <Snippet id="click" />
+  <Step n={1} title="Los planos: interfaces y tipos" actor="~45 segundos">
+    <p>Los tipos <b>no se ejecutan en el navegador</b>: desaparecen al compilar. Solo dicen qué forma tienen los datos.</p>
+    <p><b>RouteContext, la ficha de navegación</b> que recibe cada pantalla: en qué ruta está, qué parámetros tiene y <code>navigate</code> para pedir otra.</p>
+    <Snippet id="routeContext" />
+    <p><b>Los contratos de funciones:</b> <code>View</code> pinta una pantalla, <code>ViewCleanup</code> la limpia al salir y <code>Guard</code> devuelve una ruta de salida, o <code>null</code> si te deja pasar.</p>
+    <Snippet id="viewTypes" />
+    <p><b>El esqueleto:</b> cada <code>Route</code> tiene un path y una vista; <code>Router</code> define lo que el resto de la aplicación puede pedir.</p>
+    <Snippet id="routeShape" />
+    <Snippet id="routerApi" />
+    <p><b>La configuración:</b> el contenedor y las rutas. <code>MAX_REDIRECTS = 5</code> evita bucles de redirección.</p>
+    <Snippet id="routerOptions" />
+  </Step>
 
-  <h2>4. Guards según la sesión</h2>
-  <Snippet id="webGuards" />
-  <p>Cada ruta declara los suyos:</p>
-  <Snippet id="routes" />
+  <Step n={2} title="El mapa: compile y match" actor="~2 minutos">
+    <p>Una <b>expresión regular</b> describe un patrón en lugar de un texto fijo: <code>[0-9]+</code> significa «uno o más números». El router la usa para saber si la URL encaja con una ruta como <code>/solicitudes/:id</code>.</p>
+    <p><code>compile</code> convierte la ruta en esa expresión. Los caracteres especiales se escapan para tratarlos como texto, <code>^</code> y <code>$</code> obligan a que coincida la URL entera y <code>/?</code> hace opcional la barra final.</p>
+    <Snippet id="compile" />
+    <h3>Paso a paso con <code>/solicitudes/:id</code></h3>
+    <table>
+      <tr><th>Paso</th><th>Resultado</th></tr>
+      <tr><td><code>split</code> por las barras</td><td><code>["", "solicitudes", ":id"]</code></td></tr>
+      <tr><td><code>map</code>: el texto se queda; <code>:id</code> guarda el nombre <code>id</code></td><td><code>:id</code> pasa a <code>([^/]+)</code>, «cualquier texto sin barras»</td></tr>
+      <tr><td><code>join</code></td><td><code>/solicitudes/([^/]+)</code></td></tr>
+      <tr><td><code>new RegExp</code></td><td><code>^/solicitudes/([^/]+)/?$</code></td></tr>
+    </table>
+    <p>Al navegar a <code>/solicitudes/45</code>, la expresión coincide y <code>45</code> queda en el parámetro <code>id</code>.</p>
+    <p><code>match</code> recorre todas las rutas, se queda con la primera que coincide y extrae sus parámetros.</p>
+    <Snippet id="match" />
+  </Step>
 
-  <h2>5. Cuando cambia la sesión</h2>
-  <p>El store avisa (patrón Observer) y el router vuelve a evaluar la ruta actual.</p>
-  <Snippet id="refresh" />
+  <Step n={3} title="El motor: render y guards" actor="~1,5 minutos">
+    <p>Hace el trabajo pesado: <b>comprueba el acceso, retira la pantalla anterior y pinta la nueva</b>.</p>
+    <ol>
+      <li>Recorre los guards de la ruta. Si uno devuelve otra ruta, la sustituye con <code>replaceState</code> y se llama a sí misma, contando el salto; la pantalla no autorizada no se pinta.</li>
+      <li>Si pasa, ejecuta el <code>cleanup</code> anterior (evita fugas de memoria), vacía el contenedor y pinta la vista, guardando su función de limpieza.</li>
+    </ol>
+    <Snippet id="render" />
+  </Step>
 
-  <h2>Recorrido de un ejemplo</h2>
-  <p>Alguien sin sesión abre <code>/solicitudes/7</code>:</p>
-  <ol>
-    <li>El servidor devuelve <code>index.html</code>, como para cualquier ruta que no sea un archivo.</li>
-    <li>El router compara la ruta con los patrones y obtiene <code>id = 7</code>.</li>
-    <li>El guard ve que no hay sesión y redirige a <code>/login</code> sin añadir historial.</li>
-    <li>Al iniciar sesión el store avisa, el router vuelve a evaluar y pinta la pantalla que corresponde.</li>
-  </ol>
-
-  <h2>El store: patrón Observer</h2>
-  <p>Guarda el estado de la sesión y avisa a quien se haya suscrito. Es todo el «gestor de estado» de la aplicación.</p>
-  <Snippet id="store" />
-
-  <h2>Decisiones y límites</h2>
-  <table>
-    <tr><td><b>History API en vez de <code>#</code></b></td><td>URLs limpias y compartibles; exige la reescritura en el servidor.</td></tr>
-    <tr><td><b>Limpieza de vistas</b></td><td>Cada vista puede devolver una función que se ejecuta antes de pintar la siguiente, para soltar suscripciones.</td></tr>
-    <tr><td><b>Bucles de redirección</b></td><td>A los cinco saltos deja de seguirlos y pinta la ruta en la que está.</td></tr>
-    <tr><td><b>Seguridad</b></td><td>Los guards solo mejoran la navegación; los datos los protege la API.</td></tr>
-    <tr><td><b>Sin rutas anidadas</b></td><td>La aplicación no las necesita.</td></tr>
-  </table>
+  <Step n={4} title="El tráfico: eventos y History API" actor="~1,5 minutos">
+    <p>Un solo listener atiende los clics. Ignora los que debe resolver el navegador (otro botón, teclas modificadoras, otra pestaña, descargas, otro dominio) y busca el enlace más cercano. <code>preventDefault</code> evita la recarga.</p>
+    <Snippet id="click" />
+    <p><code>pushState</code> añade una entrada al historial, así que «atrás» vuelve a ella; <code>replaceState</code> sustituye la actual.</p>
+    <Snippet id="navigate" />
+  </Step>
 </Base>
