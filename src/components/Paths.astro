@@ -1,0 +1,15 @@
+---
+/** The source files behind a demo step, each with the part it plays. */
+interface Props {
+  files: [string, string][];
+}
+---
+
+<div class="my-3 grid gap-3 md:grid-cols-2">
+  {Astro.props.files.map(([label, path]) => (
+    <div class="rounded-lg border bg-subtle px-3 py-2">
+      <span class="block text-xs font-bold tracking-wide text-muted uppercase">{label}</span>
+      <span class="font-mono text-xs break-all">{path}</span>
+    </div>
+  ))}
+</div>
