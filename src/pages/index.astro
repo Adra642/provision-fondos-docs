@@ -68,11 +68,10 @@ const tabs: [string, string][] = [
   </p>
 
   <h2>Cuentas de prueba para la demo en vivo</h2>
-  <Cards>
-    {accounts.map(([role, email]) => (
-      <Card><span class="text-xs font-bold tracking-wide text-muted uppercase">{role}</span><br /><code class="text-sm break-all">{email}</code></Card>
-    ))}
-  </Cards>
+  <table>
+    <tr><th>Perfil</th><th>Usuario</th></tr>
+    {accounts.map(([role, email]) => <tr><td>{role}</td><td><code>{email}</code></td></tr>)}
+  </table>
   <p>Contraseña para todos los usuarios: <code>SEED_PASSWORD</code></p>
 
   <h2>1. Los seis roles del sistema</h2>
