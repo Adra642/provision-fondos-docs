@@ -278,6 +278,55 @@
     ],
     "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/accounting/accounting-entries.ts#L25-L43"
   },
+  "routeContext": {
+    "file": "apps/web/src/router/router.ts",
+    "code": "export interface RouteContext {\n  path: string;\n  params: Record<string, string>;\n  navigate(path: string, options?: { replace?: boolean }): void;\n}",
+    "marked": [],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/web/src/router/router.ts#L2-L6"
+  },
+  "viewTypes": {
+    "file": "apps/web/src/router/router.ts",
+    "code": "export type ViewCleanup = () => void;\n/** A view renders into the container and may return a cleanup function. */\nexport type View = (container: HTMLElement, context: RouteContext) => ViewCleanup | undefined;\n/** A guard returns the path to redirect to, or null to let the navigation continue. */\nexport type Guard = (context: RouteContext) => string | null;",
+    "marked": [],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/web/src/router/router.ts#L8-L12"
+  },
+  "routeShape": {
+    "file": "apps/web/src/router/router.ts",
+    "code": "export interface Route {\n  path: string;\n  view: View;\n  guards?: Guard[];\n}",
+    "marked": [],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/web/src/router/router.ts#L14-L18"
+  },
+  "routerApi": {
+    "file": "apps/web/src/router/router.ts",
+    "code": "export interface Router {\n  start(): void;\n  stop(): void;\n  navigate(path: string, options?: { replace?: boolean }): void;\n  /** Renders the current location again, for example after the session changed. */\n  refresh(): void;\n  has(path: string): boolean;\n}",
+    "marked": [],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/web/src/router/router.ts#L20-L27"
+  },
+  "routerOptions": {
+    "file": "apps/web/src/router/router.ts",
+    "code": "interface Options {\n  routes: Route[];\n  container: HTMLElement;\n  notFound: View;\n  /** Called after a screen is rendered, for example to mark it in the navigation. */\n  onRender?(): void;\n}\n\nconst MAX_REDIRECTS = 5;",
+    "marked": [],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/web/src/router/router.ts#L29-L37"
+  },
+  "match": {
+    "file": "apps/web/src/router/router.ts",
+    "code": "const match = (path: string) => {\n  for (const entry of compiled) {\n    const found = entry.regex.exec(path);\n    if (found) {\n      const params: Record<string, string> = {};\n      entry.names.forEach((name, index) => {\n        params[name] = decodeURIComponent(found[index + 1] ?? '');\n      });\n      return { route: entry.route, params };\n    }\n  }\n  return null;\n};",
+    "marked": [
+      3,
+      7
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/web/src/router/router.ts#L64-L76"
+  },
+  "navigate": {
+    "file": "apps/web/src/router/router.ts",
+    "code": "navigate(path, navOptions) {\n  if (navOptions?.replace) window.history.replaceState(null, '', path);\n  else window.history.pushState(null, '', path);\n  render(path);\n},",
+    "marked": [
+      2,
+      3,
+      4
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/web/src/router/router.ts#L132-L136"
+  },
   "render": {
     "file": "apps/web/src/router/router.ts",
     "code": "const render = (rawPath: string, redirects = 0): void => {\n  const path = new URL(rawPath, window.location.origin).pathname;\n  const matched = match(path);\n  const context: RouteContext = {\n    path,\n    params: matched?.params ?? {},\n    navigate: (target, opts) => router.navigate(target, opts),\n  };\n  for (const guard of matched?.route.guards ?? []) {\n    const redirect = guard(context);\n    if (redirect !== null && redirect !== path) {\n      if (redirects >= MAX_REDIRECTS) break;\n      window.history.replaceState(null, '', redirect);\n      render(redirect, redirects + 1);\n      return;\n    }\n  }\n  cleanup?.();\n  options.container.replaceChildren();\n  const view = matched?.route.view ?? options.notFound;\n  cleanup = view(options.container, context);\n  options.onRender?.();\n};",
