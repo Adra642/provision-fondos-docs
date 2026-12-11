@@ -2,6 +2,7 @@
 import Card from '../components/Card.astro';
 import Cards from '../components/Cards.astro';
 import Diagram from '../components/Diagram.astro';
+import Paths from '../components/Paths.astro';
 import Snippet from '../components/Snippet.astro';
 import Step from '../components/Step.astro';
 import Tabs from '../components/Tabs.astro';
@@ -14,22 +15,29 @@ const review = [
   ['estados', 'Máquinas de estado', 'Una tabla decide botones y permisos.'],
   ['router', 'Router SPA', 'Navegación sin recargas, hecha a mano.'],
 ];
+const accounts = [
+  ['Usuario General', 'usuario@fondos.test'],
+  ['Responsable de Comercial', 'comercial@fondos.test'],
+  ['Control de Gestión', 'control@fondos.test'],
+  ['Tesorería', 'tesoreria@fondos.test'],
+  ['Administrador', 'admin@fondos.test'],
+];
 const roles = [
-  ['Usuario General', 'Persona activa con departamento, que no lo dirige ni es administradora. Pide anticipos y los justifica.'],
-  ['Responsable de Área', 'Dirige un departamento. Aprueba, observa o rechaza lo de su equipo; no crea solicitudes.'],
-  ['Control de Gestión', 'Dirige CONTROL DE GESTION. Autoriza solicitudes y liquidaciones de todos los departamentos.'],
-  ['Tesorería', 'Dirige TESORERIA. Entrega el dinero y con ello se abre la liquidación.'],
-  ['Administrador', 'Marca en la persona. Usuarios, departamentos, presupuestos, catálogos y parámetros.'],
-  ['Pendiente de alta', 'Cuenta sin departamento. Solo ve la pantalla de espera.'],
+  ['Usuario General', 'Persona activa con departamento asignado que no es su responsable ni administrador. Crea y anula solicitudes, rellena y envía liquidaciones.'],
+  ['Responsable de Área', 'Dirige el departamento. Aprueba, observa o rechaza las solicitudes y liquidaciones de su equipo. No puede crear solicitudes.'],
+  ['Control de Gestión', 'Responsable de «CONTROL DE GESTION». Autoriza solicitudes y liquidaciones de todos los departamentos, verificando el saldo presupuestario.'],
+  ['Tesorería', 'Responsable de «TESORERIA». Entrega los fondos (la solicitud pasa a estado 2) y con ello se abre la liquidación del solicitante.'],
+  ['Administrador', 'Persona con es_admin = true. Gestiona usuarios, departamentos, presupuestos, catálogos y parámetros, como el límite de diferencia.'],
+  ['Pendiente de alta', 'Cuenta sin departamento asignado. Solo ve la pantalla «pendiente de alta» hasta que el Administrador complete su vinculación.'],
 ];
 const states = [
-  [0, 'En edición', 'En edición'],
-  [1, 'Aprobada por el responsable', 'Aprobada por el responsable'],
-  [2, 'Entregada', 'Autorizada (cerrada)'],
-  [3, 'Observada: hay que corregir', 'Observada por el área o por Control'],
-  [4, 'Rechazada', 'Rechazada'],
-  [5, 'Autorizada: hay saldo', 'Pendiente de aprobación'],
-  [6, 'Anulada por quien la pidió', 'Enviada a Control de Gestión'],
+  [0, 'En edición', 'Recién creada, o corregida tras una observación. Su responsable ya la ve.'],
+  [1, 'Aprobada', 'El responsable del área ha dado el visto bueno. Falta que Control compruebe el saldo.'],
+  [5, 'Autorizada', 'Control confirma que hay saldo. Tesorería ya puede entregar el dinero.'],
+  [2, 'Entregada', 'Tesorería ha entregado el dinero. La solicitud termina y nace una liquidación.'],
+  [3, 'Observada', 'Hay algo que corregir. Vuelve para que se arregle y se reenvíe.'],
+  [4, 'Rechazada', 'Denegada definitivamente. No se puede recuperar.'],
+  [6, 'Anulada', 'Quien la pidió la cancela antes de que se apruebe.'],
 ];
 const cycle = `flowchart LR
   subgraph S["Solicitud"]
@@ -52,116 +60,164 @@ const tabs: [string, string][] = [
 ];
 ---
 
-<Base title="Provisión de fondos" lead="Anticipos de gastos: se solicitan, se aprueban, se entregan y se liquidan con control de presupuesto y asientos contables.">
+<Base title="Provisión de fondos" lead="Aplicación web para gestionar anticipos de gastos y su liquidación: la solicitud del empleado, la aprobación del responsable, la autorización de Control de Gestión, la entrega de Tesorería y los asientos contables.">
   <p class="flex flex-wrap gap-x-5">
     <a href="https://provision-fondos.vercel.app">Aplicación</a>
     <a href="https://provision-fondos-api.onrender.com/docs">API (Swagger)</a>
     <a href="https://github.com/Adra642/provision-fondos">Código</a>
   </p>
 
-  <h2>El problema que resuelve</h2>
-  <p>Una persona necesita dinero antes de gastarlo (un viaje, una compra). La empresa tiene que saber <b>quién lo aprobó</b>, <b>si había presupuesto</b>, <b>en qué se gastó</b> y <b>cómo se contabiliza</b>. La aplicación cubre ese recorrido en dos procesos: la <a href={`${base}/solicitudes/`}>solicitud</a> del anticipo y su <a href={`${base}/liquidaciones/`}>liquidación</a>.</p>
+  <h2>Cuentas de prueba para la demo en vivo</h2>
+  <table>
+    <tr><th>Perfil</th><th>Usuario</th></tr>
+    {accounts.map(([role, email]) => <tr><td>{role}</td><td><code>{email}</code></td></tr>)}
+  </table>
+  <p>Contraseña para todos los usuarios: <code>SEED_PASSWORD</code></p>
 
-  <h2>Los seis perfiles</h2>
+  <h2>1. Los seis roles del sistema</h2>
   <Cards>
     {roles.map(([name, text]) => (
       <Card><b>{name}</b><br /><span class="text-sm text-muted">{text}</span></Card>
     ))}
   </Cards>
 
-  <h2>De dónde vienen los números</h2>
-  <p>El estado se guarda como un número. Define qué se puede hacer a continuación y quién puede hacerlo.</p>
+  <h2>2. ¿De dónde vienen los números?</h2>
+  <p>El estado no se guarda como texto, sino como un número entero. Eso define qué transiciones están permitidas y quién puede ejecutarlas.</p>
   <table>
-    <tr><th>Código</th><th>Solicitud</th><th>Liquidación</th></tr>
-    {states.map(([code, request, settlement]) => <tr><td><code>{code}</code></td><td>{request}</td><td>{settlement}</td></tr>)}
+    <tr><th>Código</th><th>Estado</th><th>Qué significa en la vida real</th></tr>
+    {states.map(([code, name, meaning]) => <tr><td><code>{code}</code></td><td>{name}</td><td>{meaning}</td></tr>)}
   </table>
+  <p>La liquidación usa los mismos números con su propio significado en tres de ellos: <code>2</code> autorizada (cerrada), <code>5</code> pendiente de aprobación y <code>6</code> enviada a Control.</p>
 
-  <h2>El ciclo completo</h2>
+  <h2>3. Flujo de actuación (ciclo completo)</h2>
   <Diagram chart={cycle} label="Ciclo completo, de la solicitud al cierre contable" />
 
-  <h2>Cómo protege la API cada petición</h2>
-  <p><b>Supabase dice quién eres; la API decide qué puedes hacer.</b> Cada petición pasa estos filtros en orden.</p>
-  <Step n={1} title="El token: ¿eres quien dices?" actor="401">
-    <p>La API comprueba la firma, la caducidad, el emisor y la audiencia del JWT. Si algo falla, ni siquiera mira el rol.</p>
+  <h2>4. Seguridad: cómo protege la API cada petición</h2>
+  <p><b>«Supabase dice quién eres. La API decide qué puedes hacer».</b> La API no se fía de nadie: cada vez que se pulsa un botón se pasan cuatro filtros en orden.</p>
+  <Step n={1} title="El token (autenticación)" actor="Error 401">
+    <p><b>La pregunta:</b> ¿eres realmente quien dices ser?</p>
+    <p><b>Qué hace la API:</b> comprueba que la firma del JWT de Supabase sea auténtica, que no haya caducado y que venga de nuestro proyecto.</p>
+    <p class="rounded-r-lg border-l-4 border-l-accent bg-subtle px-3 py-2 text-sm"><b>Ejemplo:</b> con un token manipulado o caducado la API corta el paso con un 401. Ni siquiera llega a mirar el rol.</p>
   </Step>
-  <Step n={2} title="El rol: ¿tu cargo admite esta ruta?" actor="403">
-    <p>El rol se calcula con la base de datos, no con el token. Un Usuario General que llame a una ruta de administración recibe 403.</p>
+  <Step n={2} title="El rol (autorización básica)" actor="Error 403">
+    <p><b>La pregunta:</b> ¿tu cargo te permite estar en esta sección?</p>
+    <p><b>Qué hace la API:</b> calcula el rol con la base de datos, no con el token, para que nadie pueda modificarlo, y mira si la ruta lo admite.</p>
+    <p class="rounded-r-lg border-l-4 border-l-accent bg-subtle px-3 py-2 text-sm"><b>Ejemplo:</b> un Usuario General llama a una ruta de administración. No es ADMIN: 403.</p>
   </Step>
-  <Step n={3} title="El ámbito: ¿puedes ver este registro?" actor="404">
-    <p>Un responsable de COMERCIAL que cambie el id de la URL para abrir una solicitud de otro departamento recibe «no encontrado»: así no se revela que existe.</p>
+  <Step n={3} title="El ámbito (propiedad del dato)" actor="Error 404">
+    <p><b>La pregunta:</b> ¿este registro es tuyo o de tu departamento?</p>
+    <p><b>Qué hace la API:</b> aunque el rol permita ver solicitudes, cada persona solo ve las de su ámbito.</p>
+    <p class="rounded-r-lg border-l-4 border-l-accent bg-subtle px-3 py-2 text-sm"><b>Ejemplo:</b> el responsable de COMERCIAL cambia el id de la URL para ver una solicitud de otro departamento. Recibe 404 y no 403, para no revelar que existe.</p>
   </Step>
-  <Step n={4} title="Actor y estado: ¿te toca, y ahora?" actor="403 / 409">
-    <p>Aprobar algo propio da 403; aprobar una solicitud ya entregada da 409. Las reglas de negocio que no se cumplen, como la falta de saldo, dan 422.</p>
+  <Step n={4} title="Actor y estado (regla de negocio)" actor="Error 409 / 403">
+    <p><b>La pregunta:</b> ¿te toca a ti hacer esto, y en este momento?</p>
+    <p><b>Qué hace la API:</b> comprueba que seas el actor legítimo (solo quien la pidió puede anular) y que el documento esté en un estado que lo permita.</p>
+    <p class="rounded-r-lg border-l-4 border-l-accent bg-subtle px-3 py-2 text-sm"><b>Ejemplo:</b> aprobar una solicitud ya entregada, o editar una ya aprobada, da 409. Si lo que falla es una regla, como la falta de saldo, da 422.</p>
   </Step>
 
   <h2>Demo por perfiles</h2>
-  <p>Qué hace cada uno y el código que lo respalda.</p>
   <Tabs tabs={tabs} label="Perfiles de la demo">
     <div id="tab-acceso" role="tabpanel">
+      <h3>Autenticación y primer acceso</h3>
+      <p>Supabase Auth gestiona las identidades. La API valida el token y vincula la cuenta con la persona.</p>
       <details name="acceso">
-        <summary>Registro con correo</summary>
-        <p>Supabase Auth guarda las contraseñas: la API nunca las ve. Si el correo ya existe, Supabase lo oculta y la web lo detecta.</p>
+        <summary>Registro desde cero con correo</summary>
+        <Paths files={[['Frontend (vista)', 'apps/web/src/views/register.ts'], ['Lógica de autenticación', 'apps/web/src/auth/auth.ts']]} />
         <Snippet id="signUp" />
+        <p><b>Qué lo hace funcionar:</b> el registro se delega en Supabase y la API nunca ve la contraseña. Si no hay una persona con ese correo, queda como pendiente hasta que el Administrador le asigne departamento.</p>
       </details>
       <details name="acceso">
         <summary>Primer acceso y vinculación de la cuenta</summary>
-        <p>Se enlaza con la persona activa que tenga ese correo. Si no hay ninguna, se crea como pendiente de alta.</p>
+        <Paths files={[['Backend (vinculación)', 'apps/api/src/auth/auth.service.ts']]} />
         <Snippet id="resolveUser" />
+        <p><b>Qué lo hace funcionar:</b> si el Administrador ya había creado una persona con ese correo, se vincula; si no, se crea como pendiente.</p>
       </details>
     </div>
+
     <div id="tab-usuario" role="tabpanel" hidden>
+      <h3>Usuario General</h3>
+      <p>Persona activa con departamento. Solicita fondos y después los liquida.</p>
       <details name="usuario">
-        <summary>Crear una solicitud → 0</summary>
-        <p>El departamento debe tener responsable, los días no pueden superar el máximo y la partida debe estar en su presupuesto. En estado 0 ya la ve su responsable; no consume presupuesto.</p>
+        <summary>Crear una solicitud: nueva → <code>0</code></summary>
+        <Paths files={[['Frontend', 'apps/web/src/views/requests/form.ts'], ['Backend (API)', 'apps/api/src/modules/requests/requests.service.ts']]} />
         <Snippet id="reqCreate" />
+        <p><b>Qué lo hace funcionar:</b> el importe debe ser un entero positivo, el departamento debe tener responsable, los días no pueden superar el máximo y la partida debe estar en su presupuesto.</p>
+        <p><b>El estado 0:</b> se puede seguir editando o anular, y no afecta al presupuesto. No hay un paso de envío: el responsable ya la ve y puede aprobarla.</p>
       </details>
       <details name="usuario">
-        <summary>Enviar una liquidación: 0 o 3 → 5</summary>
-        <p>Hace falta al menos un documento y que la diferencia esté dentro del límite (0 € por defecto). Enviada, ya no se pueden cambiar los documentos.</p>
+        <summary>Enviar una liquidación: <code>0 / 3</code> → <code>5</code></summary>
+        <Paths files={[['Frontend (botón)', 'apps/web/src/views/settlements/detail.ts'], ['Backend (validación)', 'apps/api/src/modules/settlements/settlements.service.ts']]} />
         <Snippet id="submittable" />
+        <p><b>El estado 5:</b> hace falta al menos un documento y que cuadre con el límite (0 € por defecto). Los documentos quedan congelados mientras el responsable la revisa.</p>
+        <p><b>El estado 3:</b> si hay un error, se devuelve observada. Se puede editar (vuelve a 0) o reenviar (a 5).</p>
       </details>
     </div>
+
     <div id="tab-responsable" role="tabpanel" hidden>
+      <h3>Responsable de Área</h3>
+      <p>No crea solicitudes: supervisa las de su equipo.</p>
       <details name="responsable">
-        <summary>Aprobar, observar o rechazar: 0 o 3 → 1, 3 o 4</summary>
-        <p>Solo el responsable del departamento de quien pide. Observar exige escribir un comentario.</p>
+        <summary>Aprobar u observar una solicitud: <code>0 / 3</code> → <code>1</code> o <code>3</code></summary>
+        <Paths files={[['Frontend (bandeja)', 'apps/web/src/views/settlements/inbox.ts'], ['Backend (máquina de estados)', 'apps/api/src/modules/requests/requests.service.ts']]} />
         <Snippet id="actors" />
         <Snippet id="reqPerform" />
+        <p><b>El estado 1:</b> el visto bueno del área. El dinero aún no está garantizado: ahora decide Control de Gestión.</p>
+        <p><b>El estado 3:</b> observar exige escribir un comentario. Quien la pidió la corrige y puede responder.</p>
       </details>
     </div>
+
     <div id="tab-control" role="tabpanel" hidden>
+      <h3>Control de Gestión</h3>
+      <p>Rol global: verifica el saldo y autoriza solicitudes y liquidaciones de toda la empresa.</p>
       <details name="control">
-        <summary>Autorizar una solicitud: 1 → 5</summary>
-        <p>El saldo libre de las partidas activas del departamento debe ser mayor o igual que el importe. No se reserva dinero.</p>
+        <summary>Autorizar una solicitud: <code>1</code> → <code>5</code></summary>
+        <Paths files={[['Backend (política)', 'apps/api/src/modules/requests/budget-availability.policy.ts'], ['Backend (controlador)', 'apps/api/src/modules/requests/requests.controller.ts']]} />
         <Snippet id="budget" />
         <Snippet id="reqAuthorize" />
+        <p><b>Qué lo hace funcionar:</b> se suma en el momento el saldo de las partidas activas del departamento, restando lo ya utilizado; debe cubrir el importe.</p>
+        <p><b>El estado 5:</b> Tesorería ya puede entregar. El dinero <b>no se reserva</b>: el presupuesto se consume al cerrar la liquidación.</p>
       </details>
       <details name="control">
-        <summary>Cerrar una liquidación: 6 → 2</summary>
-        <p>Comprueba la diferencia y el saldo de cada partida, consume presupuesto y genera los asientos, todo en una transacción.</p>
+        <summary>Cerrar una liquidación: <code>6</code> → <code>2</code></summary>
+        <Paths files={[['Backend (cierre)', 'apps/api/src/modules/settlements/closing/authorize.ts']]} />
         <Snippet id="close" />
+        <p>Comprueba la diferencia y el saldo de cada partida, consume presupuesto y genera los asientos, todo en una transacción.</p>
       </details>
     </div>
+
     <div id="tab-tesoreria" role="tabpanel" hidden>
+      <h3>Tesorería</h3>
+      <p>Entrega los fondos autorizados.</p>
       <details name="tesoreria">
-        <summary>Entregar los fondos: 5 → 2</summary>
-        <p>Calcula los plazos y abre la liquidación en estado 0 dentro de la misma transacción.</p>
+        <summary>Entregar los fondos: <code>5</code> → <code>2</code></summary>
+        <Paths files={[['Backend (API)', 'apps/api/src/modules/requests/requests.service.ts']]} />
         <Snippet id="deliver" />
         <Snippet id="openSettlement" />
+        <p><b>El estado 2:</b> es el final de la solicitud; ya no se puede modificar.</p>
+        <p><b>Nace la liquidación en 0:</b> en la misma transacción, para que después se suban las facturas y se justifique el gasto.</p>
       </details>
     </div>
+
     <div id="tab-admin" role="tabpanel" hidden>
+      <h3>Administrador</h3>
+      <p>Gestiona catálogos, usuarios y parámetros globales.</p>
       <details name="admin">
-        <summary>Cambiar un parámetro</summary>
-        <p>La ruta solo admite al administrador y el valor se valida según la clave. Subir <code>limite_diferencia</code> permite liquidaciones con descuadre, que se resuelven con descuento o reembolso.</p>
+        <summary>Modificar parámetros globales</summary>
+        <Paths files={[['Frontend (panel)', 'apps/web/src/views/admin/parameters.ts'], ['Backend (catálogos)', 'apps/api/src/modules/catalogs/catalogs.service.ts']]} />
         <Snippet id="updateParameter" />
+        <p><b>Qué lo hace funcionar:</b> no participa en los estados de las solicitudes, pero cambia las reglas. Con <code>limite_diferencia</code> en 5, una liquidación puede descuadrar hasta 5 €, que se resuelven con descuento o reembolso.</p>
       </details>
     </div>
+
     <div id="tab-pendiente" role="tabpanel" hidden>
+      <h3>Pendiente de alta</h3>
+      <p>Cuenta sin departamento: solo ve la pantalla de bloqueo.</p>
       <details name="pendiente">
         <summary>Acceso restringido y cálculo del rol</summary>
-        <p>No hay columna «rol»: se calcula en un único sitio a partir de la persona y su departamento. Sin departamento queda pendiente.</p>
+        <Paths files={[['Backend (cálculo del rol)', 'apps/api/src/auth/roles.service.ts']]} />
         <Snippet id="roles" />
+        <p><b>Qué lo hace funcionar:</b> el rol se calcula en un único sitio. No hay columna «rol»: sale de la relación de la persona con el departamento.</p>
+        <p><b>Sin departamento:</b> queda pendiente y la API le niega todo salvo consultar su perfil.</p>
       </details>
     </div>
   </Tabs>
@@ -172,13 +228,4 @@ const tabs: [string, string][] = [
       <Card href={`${base}/${path}/`}><b>{name}</b><br />{text}</Card>
     ))}
   </Cards>
-
-  <h2>Orden de la exposición</h2>
-  <ol>
-    <li>Demo en vivo: perfiles, un ciclo completo y un acceso denegado.</li>
-    <li>Local y pruebas: <a href={`${base}/pruebas-unitarias/`}>unitarias</a> y <a href={`${base}/pruebas-e2e/`}>E2E</a>.</li>
-    <li><a href={`${base}/arquitectura/`}>Stack y arquitectura</a>.</li>
-    <li><a href={`${base}/vibe-coding/`}>Vibe coding y prompts</a>.</li>
-    <li>Deep-dive: autenticación, máquinas de estado y router.</li>
-  </ol>
 </Base>
