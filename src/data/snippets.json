@@ -40,6 +40,34 @@
     ],
     "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/auth/read-scope.policy.ts#L25-L71"
   },
+  "signUp": {
+    "file": "apps/web/src/auth/auth.ts",
+    "code": "async signUp(email, password) {\n  const { data, error } = await client.auth.signUp({\n    email,\n    password,\n    options: { emailRedirectTo: window.location.origin },\n  });\n  if (error) return { ok: false, error: mapError(error.message, error.code) };\n  // Supabase hides an existing email by returning a user without identities.\n  if (data.user && (data.user.identities?.length ?? 0) === 0) {\n    return { ok: false, error: 'already_registered' };\n  }\n  return { ok: true, needsConfirmation: data.session === null };\n},",
+    "marked": [
+      2,
+      10
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/web/src/auth/auth.ts#L60-L72"
+  },
+  "resolveUser": {
+    "file": "apps/api/src/auth/auth.service.ts",
+    "code": "async resolveUser(claims: TokenClaims): Promise<CurrentUser> {\n  let person = await this.people.findByAuthUserId(claims.sub);\n  if (!person) {\n    if (!claims.email) throw new UnauthorizedException('Token without email');\n    person = await this.people.linkByEmail(claims.sub, claims.email);\n    if (!person) {\n      if (await this.people.activeEmailExists(claims.email)) {\n        throw new ConflictException('This email already belongs to another account');\n      }\n      person = await this.people.createPending(claims.sub, claims.email);\n    }\n  }\n  return this.toCurrentUser(person);\n}",
+    "marked": [
+      5,
+      8,
+      10
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/auth/auth.service.ts#L22-L35"
+  },
+  "updateParameter": {
+    "file": "apps/api/src/modules/catalogs/catalogs.service.ts",
+    "code": "async updateParameter(key: string, value: string): Promise<ParameterView> {\n  if (!isParameterKey(key) || !(await this.repository.parameter(key))) {\n    throw new NotFoundException('Parameter not found');\n  }\n  if (!isValidParameterValue(key, value)) {\n    throw new UnprocessableEntityException(\n      `Invalid value for ${key}: ${PARAMETER_VALUE_RULES[key].help}`,\n    );\n  }\n  return this.repository.updateParameter(key, value);\n}",
+    "marked": [
+      3,
+      5
+    ],
+    "url": "https://github.com/Adra642/provision-fondos/blob/c9dd9fe2d4a77494c9dd86aa3d5d0b08c5c25c68/apps/api/src/modules/catalogs/catalogs.service.ts#L98-L108"
+  },
   "reqCreate": {
     "file": "apps/api/src/modules/requests/requests.service.ts",
     "code": "async create(user: CurrentUser, input: RequestInput): Promise<RequestDetail> {\n  if (user.departmentId === null) throw new ForbiddenException('No department');\n  const department = await this.repository.departmentWithManager(user.departmentId);\n  if (!department?.managerId) {\n    throw new UnprocessableEntityException('Your department has no manager yet');\n  }\n  await this.assertRules(user.departmentId, input);\n  const today = todayInMadrid(this.clock.now());\n  const row = await this.repository.runInTransaction((tx) =>\n    tx.create({\n      title: input.title,\n      description: input.description,\n      amount: input.amount,\n      requesterId: user.personId,\n      breakdownId: input.breakdownId,\n      lineId: input.lineId,\n      neededDate: new Date(input.neededDate),\n      spendDays: input.spendDays,\n      requestDate: today,\n    }),\n  );\n  return this.toDetail(row, user);\n}",

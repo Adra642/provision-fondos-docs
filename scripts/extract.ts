@@ -28,6 +28,9 @@ const definitions: Record<string, Definition> = {
   guards: { file: `${api}/auth/auth.guards.ts`, from: 'export class RolesGuard', to: '}', mark: ['!required || required.length === 0', 'Role.Pending', '!required.some'] },
   roles: { file: `${api}/auth/roles.service.ts`, from: 'resolve(facts: RoleFacts)', to: '  }', mark: ['PersonStatus.Active', '!facts.isAdmin', 'Role.Pending'] },
   scope: { file: `${api}/auth/read-scope.policy.ts`, from: 'export function readScopeFor', to: '}', mark: ['kind: \'requester\'', 'excludeStatuses', 'origin: ObservationOrigin.Control'] },
+  signUp: { file: `${web}/auth/auth.ts`, from: 'async signUp(email, password)', to: '    },', mark: ['client.auth.signUp', 'already_registered'] },
+  resolveUser: { file: `${api}/auth/auth.service.ts`, from: 'async resolveUser(', to: '  }', mark: ['linkByEmail', 'createPending', 'ConflictException'] },
+  updateParameter: { file: `${api}/modules/catalogs/catalogs.service.ts`, from: 'async updateParameter(', to: '  }', mark: ['isValidParameterValue', 'NotFoundException'] },
   // Funds request
   reqCreate: { file: `${api}/modules/requests/requests.service.ts`, from: 'async create(user: CurrentUser', to: '  }', mark: ['managerId', 'assertRules', 'runInTransaction'] },
   reqCreateTx: { file: `${api}/modules/requests/requests.repository.ts`, from: 'async create(data', to: '  }', mark: ['addHistory'] },

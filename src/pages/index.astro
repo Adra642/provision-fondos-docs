@@ -1,6 +1,10 @@
 ---
 import Card from '../components/Card.astro';
 import Cards from '../components/Cards.astro';
+import Diagram from '../components/Diagram.astro';
+import Snippet from '../components/Snippet.astro';
+import Step from '../components/Step.astro';
+import Tabs from '../components/Tabs.astro';
 import Base from '../layouts/Base.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const review = [
@@ -9,6 +13,42 @@ const review = [
   ['autenticacion', 'Autenticación y permisos', 'Quién eres, qué puedes ver y qué puedes hacer.'],
   ['estados', 'Máquinas de estado', 'Una tabla decide botones y permisos.'],
   ['router', 'Router SPA', 'Navegación sin recargas, hecha a mano.'],
+];
+const roles = [
+  ['Usuario General', 'Persona activa con departamento, que no lo dirige ni es administradora. Pide anticipos y los justifica.'],
+  ['Responsable de Área', 'Dirige un departamento. Aprueba, observa o rechaza lo de su equipo; no crea solicitudes.'],
+  ['Control de Gestión', 'Dirige CONTROL DE GESTION. Autoriza solicitudes y liquidaciones de todos los departamentos.'],
+  ['Tesorería', 'Dirige TESORERIA. Entrega el dinero y con ello se abre la liquidación.'],
+  ['Administrador', 'Marca en la persona. Usuarios, departamentos, presupuestos, catálogos y parámetros.'],
+  ['Pendiente de alta', 'Cuenta sin departamento. Solo ve la pantalla de espera.'],
+];
+const states = [
+  [0, 'En edición', 'En edición'],
+  [1, 'Aprobada por el responsable', 'Aprobada por el responsable'],
+  [2, 'Entregada', 'Autorizada (cerrada)'],
+  [3, 'Observada: hay que corregir', 'Observada por el área o por Control'],
+  [4, 'Rechazada', 'Rechazada'],
+  [5, 'Autorizada: hay saldo', 'Pendiente de aprobación'],
+  [6, 'Anulada por quien la pidió', 'Enviada a Control de Gestión'],
+];
+const cycle = `flowchart LR
+  subgraph S["Solicitud"]
+    direction TB
+    A["Pedida · 0"] --> B["Aprobada · 1"] --> C["Autorizada · 5"] --> D["Entregada · 2"]
+  end
+  subgraph L["Liquidación"]
+    direction TB
+    E["En edición · 0"] --> F["Enviada y aprobada · 5 → 1"] --> G["En Control · 6"] --> H["Cierre contable · 2"]
+  end
+  S --> L`;
+const tabs: [string, string][] = [
+  ['tab-acceso', 'Acceso'],
+  ['tab-usuario', 'Usuario General'],
+  ['tab-responsable', 'Responsable'],
+  ['tab-control', 'Control'],
+  ['tab-tesoreria', 'Tesorería'],
+  ['tab-admin', 'Administrador'],
+  ['tab-pendiente', 'Pendiente'],
 ];
 ---
 
@@ -22,15 +62,109 @@ const review = [
   <h2>El problema que resuelve</h2>
   <p>Una persona necesita dinero antes de gastarlo (un viaje, una compra). La empresa tiene que saber <b>quién lo aprobó</b>, <b>si había presupuesto</b>, <b>en qué se gastó</b> y <b>cómo se contabiliza</b>. La aplicación cubre ese recorrido en dos procesos: la <a href={`${base}/solicitudes/`}>solicitud</a> del anticipo y su <a href={`${base}/liquidaciones/`}>liquidación</a>.</p>
 
-  <h2>Quién participa</h2>
+  <h2>Los seis perfiles</h2>
+  <Cards>
+    {roles.map(([name, text]) => (
+      <Card><b>{name}</b><br /><span class="text-sm text-muted">{text}</span></Card>
+    ))}
+  </Cards>
+
+  <h2>De dónde vienen los números</h2>
+  <p>El estado se guarda como un número. Define qué se puede hacer a continuación y quién puede hacerlo.</p>
   <table>
-    <tr><th>Perfil</th><th>Cómo se obtiene</th><th>Qué hace</th></tr>
-    <tr><td>Usuario General</td><td>Persona con departamento que no lo dirige</td><td>Pide anticipos y los justifica</td></tr>
-    <tr><td>Responsable de Área</td><td>Dirige un departamento</td><td>Aprueba, observa o rechaza lo de su equipo</td></tr>
-    <tr><td>Control de Gestión</td><td>Dirige ese departamento</td><td>Autoriza y cierra contra presupuesto</td></tr>
-    <tr><td>Tesorería</td><td>Dirige ese departamento</td><td>Entrega el dinero</td></tr>
-    <tr><td>Administrador</td><td>Marca en la persona</td><td>Usuarios, departamentos, presupuestos y catálogos</td></tr>
+    <tr><th>Código</th><th>Solicitud</th><th>Liquidación</th></tr>
+    {states.map(([code, request, settlement]) => <tr><td><code>{code}</code></td><td>{request}</td><td>{settlement}</td></tr>)}
   </table>
+
+  <h2>El ciclo completo</h2>
+  <Diagram chart={cycle} label="Ciclo completo, de la solicitud al cierre contable" />
+
+  <h2>Cómo protege la API cada petición</h2>
+  <p><b>Supabase dice quién eres; la API decide qué puedes hacer.</b> Cada petición pasa estos filtros en orden.</p>
+  <Step n={1} title="El token: ¿eres quien dices?" actor="401">
+    <p>La API comprueba la firma, la caducidad, el emisor y la audiencia del JWT. Si algo falla, ni siquiera mira el rol.</p>
+  </Step>
+  <Step n={2} title="El rol: ¿tu cargo admite esta ruta?" actor="403">
+    <p>El rol se calcula con la base de datos, no con el token. Un Usuario General que llame a una ruta de administración recibe 403.</p>
+  </Step>
+  <Step n={3} title="El ámbito: ¿puedes ver este registro?" actor="404">
+    <p>Un responsable de COMERCIAL que cambie el id de la URL para abrir una solicitud de otro departamento recibe «no encontrado»: así no se revela que existe.</p>
+  </Step>
+  <Step n={4} title="Actor y estado: ¿te toca, y ahora?" actor="403 / 409">
+    <p>Aprobar algo propio da 403; aprobar una solicitud ya entregada da 409. Las reglas de negocio que no se cumplen, como la falta de saldo, dan 422.</p>
+  </Step>
+
+  <h2>Demo por perfiles</h2>
+  <p>Qué hace cada uno y el código que lo respalda.</p>
+  <Tabs tabs={tabs} label="Perfiles de la demo">
+    <div id="tab-acceso" role="tabpanel">
+      <details name="acceso">
+        <summary>Registro con correo</summary>
+        <p>Supabase Auth guarda las contraseñas: la API nunca las ve. Si el correo ya existe, Supabase lo oculta y la web lo detecta.</p>
+        <Snippet id="signUp" />
+      </details>
+      <details name="acceso">
+        <summary>Primer acceso y vinculación de la cuenta</summary>
+        <p>Se enlaza con la persona activa que tenga ese correo. Si no hay ninguna, se crea como pendiente de alta.</p>
+        <Snippet id="resolveUser" />
+      </details>
+    </div>
+    <div id="tab-usuario" role="tabpanel" hidden>
+      <details name="usuario">
+        <summary>Crear una solicitud → 0</summary>
+        <p>El departamento debe tener responsable, los días no pueden superar el máximo y la partida debe estar en su presupuesto. En estado 0 ya la ve su responsable; no consume presupuesto.</p>
+        <Snippet id="reqCreate" />
+      </details>
+      <details name="usuario">
+        <summary>Enviar una liquidación: 0 o 3 → 5</summary>
+        <p>Hace falta al menos un documento y que la diferencia esté dentro del límite (0 € por defecto). Enviada, ya no se pueden cambiar los documentos.</p>
+        <Snippet id="submittable" />
+      </details>
+    </div>
+    <div id="tab-responsable" role="tabpanel" hidden>
+      <details name="responsable">
+        <summary>Aprobar, observar o rechazar: 0 o 3 → 1, 3 o 4</summary>
+        <p>Solo el responsable del departamento de quien pide. Observar exige escribir un comentario.</p>
+        <Snippet id="actors" />
+        <Snippet id="reqPerform" />
+      </details>
+    </div>
+    <div id="tab-control" role="tabpanel" hidden>
+      <details name="control">
+        <summary>Autorizar una solicitud: 1 → 5</summary>
+        <p>El saldo libre de las partidas activas del departamento debe ser mayor o igual que el importe. No se reserva dinero.</p>
+        <Snippet id="budget" />
+        <Snippet id="reqAuthorize" />
+      </details>
+      <details name="control">
+        <summary>Cerrar una liquidación: 6 → 2</summary>
+        <p>Comprueba la diferencia y el saldo de cada partida, consume presupuesto y genera los asientos, todo en una transacción.</p>
+        <Snippet id="close" />
+      </details>
+    </div>
+    <div id="tab-tesoreria" role="tabpanel" hidden>
+      <details name="tesoreria">
+        <summary>Entregar los fondos: 5 → 2</summary>
+        <p>Calcula los plazos y abre la liquidación en estado 0 dentro de la misma transacción.</p>
+        <Snippet id="deliver" />
+        <Snippet id="openSettlement" />
+      </details>
+    </div>
+    <div id="tab-admin" role="tabpanel" hidden>
+      <details name="admin">
+        <summary>Cambiar un parámetro</summary>
+        <p>La ruta solo admite al administrador y el valor se valida según la clave. Subir <code>limite_diferencia</code> permite liquidaciones con descuadre, que se resuelven con descuento o reembolso.</p>
+        <Snippet id="updateParameter" />
+      </details>
+    </div>
+    <div id="tab-pendiente" role="tabpanel" hidden>
+      <details name="pendiente">
+        <summary>Acceso restringido y cálculo del rol</summary>
+        <p>No hay columna «rol»: se calcula en un único sitio a partir de la persona y su departamento. Sin departamento queda pendiente.</p>
+        <Snippet id="roles" />
+      </details>
+    </div>
+  </Tabs>
 
   <h2>Procesos y código a revisar</h2>
   <Cards>
